@@ -14,6 +14,25 @@ export const createCaseError = (
   ...(traceback ? { traceback } : {}),
 });
 
+export const createDeadlineResult = (
+  index: number,
+  name: string,
+  expectedOutput: PythonRunCaseResult["expectedOutput"],
+  timeoutMs: number,
+): PythonRunCaseResult => ({
+  index,
+  name,
+  status: "timeout",
+  expectedOutput,
+  error: createCaseError(
+    "RunDeadlineExceeded",
+    `The run exceeded its total budget of ${timeoutMs}ms before this test started`,
+  ),
+  stdout: "",
+  stderr: "",
+  durationMs: 0,
+});
+
 export const createProtocolError = (
   outcome: ProcessOutcome,
 ): PythonRunCaseResult["error"] => {
