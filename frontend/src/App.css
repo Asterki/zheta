@@ -142,6 +142,7 @@
 /* Área de trabajo principal */
 .zheta-app__workspace {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -151,6 +152,7 @@
 
 .zheta-app__three-columns {
   flex: 1;
+  min-width: 0;
   display: grid;
   grid-template-columns: minmax(260px, 0.9fr) minmax(420px, 1.9fr) minmax(
       260px,
@@ -161,6 +163,7 @@
 }
 
 .zheta-app__col {
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -281,6 +284,7 @@
 /* Columna central: Editor de código */
 .code-editor-panel {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -322,6 +326,7 @@
 
 .code-editor-panel__editor-wrapper {
   flex: 1;
+  min-width: 0;
   min-height: 340px;
 }
 
@@ -461,7 +466,7 @@
 
   .zheta-app__col--left,
   .zheta-app__col--right {
-    max-height: 380px;
+    max-height: none;
   }
 
   .code-editor-panel {
@@ -482,6 +487,8 @@
 
   .top-bar__selector {
     order: 3;
+    flex: 0 0 100%;
+    min-width: 0;
     max-width: none;
     width: 100%;
   }
