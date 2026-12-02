@@ -1,38 +1,39 @@
 /* Lista los problemas y envía la solución (submitSolution). Devuelve el jobId o los errores de validación.*/
 
-// Base mínima
+import {
+  MOCK_PROBLEMS,
+  MOCK_SUBMIT_SUCCESS,
+  MOCK_SUBMIT_VALIDATION_ERROR,
+} from './mockData';
 import type { Problem, SubmitRequest, SubmitResponse } from '../types/problem';
 
-const FALLBACK_PROBLEMS: Problem[] = [
-  {
-    id: 'suma-de-pares',
-    title: 'Suma de pares',
-    statement: 'Suma los números pares de una lista.',
-    signature: 'def solve(arr: list[int]) -> int',
-    restrictions: ['1 <= n <= 10^5', '|a_i| <= 10^9'],
-    examples: [
-      {
-        input: '[1, 2, 3, 4]',
-        output: '6',
-        explanation: 'Los números pares son 2 y 4; su suma es 6.',
-      },
-    ],
-    starterCode:
-      'def solve(arr: list[int]) -> int:\n    total = 0\n    for x in arr:\n        if x % 2 == 0:\n            total += x\n    return total\n',
-  },
-];
+// SUPUESTO PROVISIONAL: mientras B01 no exista, los servicios trabajan con mocks.
+const MOCK_LIST_DELAY_MS = 250;
+const MOCK_SUBMIT_DELAY_MS = 650;
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, milliseconds);
+  });
+}
 
 export async function listProblems(): Promise<Problem[]> {
-  return Promise.resolve(FALLBACK_PROBLEMS);
+  await delay(MOCK_LIST_DELAY_MS);
+  return [...MOCK_PROBLEMS];
 }
 
 export async function submitSolution(
   request: SubmitRequest
 ): Promise<SubmitResponse> {
-  void request;
-  const generatedJobId = `job_${Math.random().toString(36).slice(2, 8)}`;
-  return Promise.resolve({
-    success: true,
-    jobId: generatedJobId,
-  });
+  await delay(MOCK_SUBMIT_DELAY_MS);
+
+  // SUPUESTO PROVISIONAL: validación simulada para poder probar el flujo de
+  // errores de F01. La validación real llegará con B01.
+  const hasExpectedSignature = /^\s*def\s+solve\s*\(/m.test(request.code);
+
+  if (!hasExpectedSignature) {
+    return MOCK_SUBMIT_VALIDATION_ERROR;
+  }
+
+  return MOCK_SUBMIT_SUCCESS;
 }
