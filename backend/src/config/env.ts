@@ -26,6 +26,13 @@ const envSchema = z.object({
   PYTHON_RUNNER_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
   PYTHON_RUNNER_QUEUE_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(10_000),
   PYTHON_RUNNER_MAX_TOTAL_MS: z.coerce.number().int().min(100).max(120_000).default(30_000),
+  PYTHON_INSTRUMENTATION_MAX_BLOCKS: z.coerce.number().int().min(1).max(20_000).default(2_000),
+  PYTHON_INSTRUMENTATION_MAX_TOTAL_MS: z.coerce
+    .number()
+    .int()
+    .min(100)
+    .max(180_000)
+    .default(60_000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
