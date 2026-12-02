@@ -2,16 +2,24 @@
   "name": "zheta",
   "private": true,
   "version": "0.0.0",
+  "workspaces": [
+    "backend",
+    "frontend",
+    "shared"
+  ],
   "scripts": {
-    "dev:backend": "pnpm --filter @zheta/backend dev",
-    "dev:frontend": "pnpm --filter zheta-frontend dev",
-    "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "dev:backend": "npm run dev --workspace @zheta/backend",
+    "dev:frontend": "npm run dev --workspace zheta-frontend",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "docker:build": "docker compose build",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
     "docker:export": "mkdir -p dist/images && docker save zheta-backend:latest zheta-frontend:latest | gzip > dist/images/zheta-images.tar.gz"
   },
-  "packageManager": "pnpm@12.2.0"
+  "overrides": {
+    "dompurify": "^3.4.17",
+    "zod": "4.6.7"
+  }
 }

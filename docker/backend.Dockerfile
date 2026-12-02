@@ -1,25 +1,19 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:24-bookworm-slim AS base
-ENV PNPM_HOME=/pnpm
-ENV PATH=$PNPM_HOME:$PATH
-RUN corepack enable
-
-FROM base AS build
+FROM node:24-bookworm-slim AS build
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY package.json package-lock.json ./
 COPY backend/package.json backend/package.json
 COPY frontend/package.json frontend/package.json
 COPY shared/package.json shared/package.json
 
-RUN pnpm install --frozen-lockfile --filter @zheta/backend...
+RUN npm ci
 
 COPY shared shared
 COPY backend backend
 
-RUN pnpm --filter @zheta/backend build
-RUN pnpm --filter @zheta/backend deploy --prod /prod/backend
+RUN npm run build --workspace @zheta/backend
 
 FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production
@@ -31,8 +25,12 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 \
   && rm -rf /var/lib/apt/lists/*
 
-COPY --from=build /prod/backend/node_modules ./node_modules
-COPY --from=build /prod/backend/package.json ./package.json
+# The backend bundle inlines @zheta/shared, so only its own dependencies are
+# needed at runtime.
+COPY backend/package.json ./package.json
+RUN npm pkg delete dependencies."@zheta/shared" \
+  && npm install --omit=dev --no-package-lock --no-audit --no-fund
+
 COPY --from=build /app/backend/dist ./dist
 
 USER node

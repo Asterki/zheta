@@ -2,11 +2,11 @@
 
 ## Stack
 
-- pnpm workspace with four projects: `backend`, `frontend`, `shared`, and the root.
+- npm workspace with four projects: `backend`, `frontend`, `shared`, and the root.
 - Backend: Node.js + Express 5 + TypeScript (ESM), `tsx` for development, `tsup` for builds.
 - Frontend: React 19 + Vite + TypeScript.
 - Shared: Zod schemas and API contracts consumed by both sides.
-- Zod is pinned to **4.6.7** through the pnpm catalog. The backend, frontend, and shared packages must always resolve to the same Zod version.
+- Zod is pinned to **4.6.7** in every package manifest and in the root `overrides`. The backend, frontend, and shared packages must always resolve to the same Zod version.
 - TypeScript is strict. Do not use `any`; prefer `unknown` plus narrowing.
 
 ## Commands
@@ -14,28 +14,28 @@
 Run commands from the repository root.
 
 ```bash
-pnpm install
-pnpm dev:backend
-pnpm dev:frontend
-pnpm typecheck
-pnpm build
-pnpm docker:build
-pnpm docker:up
-pnpm docker:down
-pnpm docker:export
+npm install
+npm run dev:backend
+npm run dev:frontend
+npm run typecheck
+npm run build
+npm run docker:build
+npm run docker:up
+npm run docker:down
+npm run docker:export
 ```
 
 Package-specific commands:
 
 ```bash
-pnpm --filter @zheta/backend dev
-pnpm --filter @zheta/backend typecheck
-pnpm --filter @zheta/backend build
-pnpm --filter @zheta/shared typecheck
+npm run dev --workspace @zheta/backend
+npm run typecheck --workspace @zheta/backend
+npm run build --workspace @zheta/backend
+npm run typecheck --workspace @zheta/shared
 ```
 
-- Use pnpm only. Do not add `package-lock.json`, `yarn.lock`, or install packages with npm/yarn.
-- Never update Zod in only one package. Change the version in the root `pnpm-workspace.yaml` catalog and run `pnpm install`.
+- Use npm only. Commit the root `package-lock.json`; do not add other lockfiles or install packages with another package manager.
+- Never update Zod in only one package. Change the version in every package manifest and the root `overrides`, then run `npm install`.
 
 ## Repository layout
 
@@ -199,11 +199,11 @@ custom(status, data)   // custom status value
 ## Docker and integrations
 
 - `docker-compose.yml` is the source of truth for the local integrated stack.
-- Docker builds use the repository root as context because they need the pnpm workspace and `shared`.
-- Backend image: `docker/backend.Dockerfile`, multi-stage, built with `tsup`, production dependencies installed with `pnpm deploy`.
+- Docker builds use the repository root as context because they need the npm workspace and `shared`.
+- Backend image: `docker/backend.Dockerfile`, multi-stage, built with `tsup`, production dependencies installed with `npm install --omit=dev` in the runtime stage.
 - Frontend image: `docker/frontend.Dockerfile`, built with Vite and served by Nginx.
 - Nginx proxies `/api/*` to the backend service; keep that route when changing frontend hosting.
-- Images are tagged `zheta-backend:latest` and `zheta-frontend:latest`. Export them with `pnpm docker:export`; output goes to `dist/images/`.
+- Images are tagged `zheta-backend:latest` and `zheta-frontend:latest`. Export them with `npm run docker:export`; output goes to `dist/images/`.
 - Compose ports and provider keys come from the root `.env`. Keep `.env.example` updated.
 - `litellm/config.yaml` is the editable model registry. Add models under `model_list`; never commit provider keys there. Use `os.environ/VAR` references and pass values through compose.
 - LiteLLM is exposed at `http://localhost:4000` and uses the OpenAI-compatible `/v1` API. Do not hardcode a different gateway URL in the backend; use `LITELLM_URL`.
@@ -221,4 +221,4 @@ custom(status, data)   // custom status value
 - Backend output goes to `backend/dist` and is built by `tsup`; never edit generated files.
 - `shared` is consumed as TypeScript source. Do not add a build step or import from `shared/dist`.
 - Keep comments useful and sparse. Explain why, not what.
-- Before finishing a change, run `pnpm typecheck` (and `pnpm build` when changing build/runtime wiring).
+- Before finishing a change, run `npm run typecheck` (and `npm run build` when changing build/runtime wiring).

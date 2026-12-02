@@ -6,9 +6,9 @@ Monorepo for the Zheta backend, frontend, and shared API contracts.
 
 ```bash
 cp backend/.env.example backend/.env
-pnpm install
-pnpm dev:backend
-pnpm dev:frontend
+npm install
+npm run dev:backend
+npm run dev:frontend
 ```
 
 - Backend: http://localhost:3000/api/health
@@ -21,8 +21,8 @@ The stack includes the backend, frontend, LiteLLM, and Piston.
 
 ```bash
 cp .env.example .env
-pnpm docker:build
-pnpm docker:up
+npm run docker:build
+npm run docker:up
 ```
 
 | Service | URL | Purpose |
@@ -38,18 +38,18 @@ http://localhost:8080.
 Useful commands:
 
 ```bash
-pnpm docker:logs
-pnpm docker:down
+npm run docker:logs
+npm run docker:down
 docker compose ps
 ```
 
 ### Exporting the images
 
-`pnpm docker:export` saves the backend and frontend images to
+`npm run docker:export` saves the backend and frontend images to
 `dist/images/zheta-images.tar.gz`:
 
 ```bash
-pnpm docker:export
+npm run docker:export
 docker load -i dist/images/zheta-images.tar.gz
 ```
 

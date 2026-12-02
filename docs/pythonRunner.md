@@ -194,7 +194,7 @@ At minimum, before exposing this endpoint to untrusted users:
 ## Tests
 
 ```bash
-pnpm --filter @zheta/backend test
+npm test --workspace @zheta/backend
 ```
 
 The suite covers a correct solution, an incorrect result, a Python exception,
