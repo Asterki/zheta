@@ -10,6 +10,22 @@ const envSchema = z.object({
   PISTON_URL: z.url().default("http://localhost:2000"),
   LITELLM_URL: z.url().default("http://localhost:4000"),
   LITELLM_MASTER_KEY: z.string().min(1).default("sk-zheta-local"),
+  PYTHON_RUNNER_MODE: z.enum(["real", "mock"]).default("real"),
+  PYTHON_RUNNER_PYTHON_BIN: z.string().optional(),
+  PYTHON_RUNNER_DEFAULT_TIMEOUT_MS: z.coerce.number().int().min(50).max(10_000).default(3000),
+  PYTHON_RUNNER_MAX_TIMEOUT_MS: z.coerce.number().int().min(50).max(10_000).default(10_000),
+  PYTHON_RUNNER_DEFAULT_MEMORY_MB: z.coerce.number().int().min(16).max(512).default(128),
+  PYTHON_RUNNER_MAX_MEMORY_MB: z.coerce.number().int().min(16).max(512).default(512),
+  PYTHON_RUNNER_MAX_PROCESSES: z.coerce.number().int().min(1).max(64).default(16),
+  PYTHON_RUNNER_DEFAULT_MAX_OUTPUT_BYTES: z.coerce
+    .number()
+    .int()
+    .min(256)
+    .max(65_536)
+    .default(16_384),
+  PYTHON_RUNNER_MAX_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
+  PYTHON_RUNNER_QUEUE_TIMEOUT_MS: z.coerce.number().int().min(100).max(60_000).default(10_000),
+  PYTHON_RUNNER_MAX_TOTAL_MS: z.coerce.number().int().min(100).max(120_000).default(30_000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

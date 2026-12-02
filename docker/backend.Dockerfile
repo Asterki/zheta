@@ -25,6 +25,12 @@ FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
+# CPython is required by the Python runner service. In production, move the
+# runner to a dedicated container with its own resource and network limits.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 \
+  && rm -rf /var/lib/apt/lists/*
+
 COPY --from=build /prod/backend/node_modules ./node_modules
 COPY --from=build /prod/backend/package.json ./package.json
 COPY --from=build /app/backend/dist ./dist

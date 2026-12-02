@@ -108,3 +108,18 @@ Check the installed runtimes with:
 ```bash
 curl http://localhost:2000/api/v2/runtimes
 ```
+
+### Python runner
+
+The backend exposes `POST /api/python-runs` to execute real CPython functions in
+an isolated child process, one process per test case. It reports passed, failed,
+exception, and timeout results separately. See [docs/pythonRunner.md](docs/pythonRunner.md).
+
+```bash
+curl http://localhost:3000/api/python-runs \
+  -H "Content-Type: application/json" \
+  -d '{"code":"def add(a, b):\n    return a + b\n","functionName":"add","tests":[{"args":[2,3],"expectedOutput":5}]}'
+```
+
+Use `PYTHON_RUNNER_MODE=mock` to iterate without CPython. The runner is not a
+security boundary; review the hardening checklist before exposing it publicly.
