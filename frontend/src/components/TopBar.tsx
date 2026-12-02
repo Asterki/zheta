@@ -3,7 +3,7 @@
 mientras envía.*/
 
 import React, { useState } from 'react';
-import { Button, Select, message } from 'antd';
+import { App as AntdApp, Button, Select } from 'antd';
 import { FiCode, FiSearch, FiSend } from 'react-icons/fi';
 import { ApiError } from '../services/apiClient';
 import { submitSolution } from '../services/problemService';
@@ -53,6 +53,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   onSubmitError,
   onResetJob,
 }) => {
+  const { message } = AntdApp.useApp();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const hasValidSelection = Boolean(problemId) && code.trim().length > 0;
