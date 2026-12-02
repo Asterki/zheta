@@ -61,20 +61,20 @@ export const ProblemStatement: React.FC<ProblemStatementProps> = ({ problem }) =
 
       <div className="problem-statement__section">
         <Text strong className="problem-statement__label">
-          Ejemplos
+          {problem.examples.length === 1 ? 'Ejemplo' : 'Ejemplos'}
         </Text>
         <Space orientation="vertical" size="middle" className="problem-statement__examples">
           {problem.examples.map((example, index) => (
             <div key={index} className="problem-statement__example">
               <div className="problem-statement__example-io">
                 <div>
-                  <Text strong>Entrada: </Text>
+                  <Text strong>in: </Text>
                   <pre className="problem-statement__code-block">
                     <code>{example.input}</code>
                   </pre>
                 </div>
                 <div>
-                  <Text strong>Salida: </Text>
+                  <Text strong>out: </Text>
                   <pre className="problem-statement__code-block">
                     <code>{example.output}</code>
                   </pre>

@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Spin } from 'antd';
+import { Alert, Spin, Typography } from 'antd';
 import { TopBar } from './components/TopBar';
 import { ProblemStatement } from './components/ProblemStatement';
 import { CodeEditorPanel } from './components/CodeEditorPanel';
 import useDraft from './hooks/useDraft';
 import { listProblems } from './services/problemService';
 import type { Problem, ValidationErrorDetail } from './types/problem';
-import './App.css'
+import './App.css';
+
+const { Text } = Typography;
 
 export const App: React.FC = () => {
   const [problems, setProblems] = useState<Problem[]>([]);
@@ -15,6 +17,7 @@ export const App: React.FC = () => {
 
   const [selectedProblemId, setSelectedProblemId] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<ValidationErrorDetail[]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Huecos reservados para futuras entregas (F02 / F03)
   const [jobId, setJobId] = useState<string | null>(null);
@@ -69,14 +72,30 @@ export const App: React.FC = () => {
   const handleSelectProblem = (id: string) => {
     setSelectedProblemId(id);
     setValidationErrors([]);
+    setSubmitError(null);
+    setJobId(null);
   };
 
   const handleSubmitted = (submittedJobId: string) => {
     setJobId(submittedJobId);
+    setSubmitError(null);
+  };
+
+  const handleSubmitError = (messageText: string | null) => {
+    setJobId(null);
+    setSubmitError(messageText);
+  };
+
+  const handleResetJob = () => {
+    setJobId(null);
   };
 
   return (
-    <div className="zheta-app" data-job-id={jobId ?? ''} data-block-id={selectedBlockId ?? ''}>
+    <div
+      className="zheta-app"
+      data-job-id={jobId ?? ''}
+      data-block-id={selectedBlockId ?? ''}
+    >
       <TopBar
         problems={problems}
         selectedProblemId={selectedProblemId}
@@ -85,7 +104,22 @@ export const App: React.FC = () => {
         problemId={selectedProblemId}
         onValidationError={setValidationErrors}
         onSubmitted={handleSubmitted}
+        onSubmitError={handleSubmitError}
+        onResetJob={handleResetJob}
       />
+
+      {submitError && (
+        <div className="zheta-app__banner">
+          <Alert
+            type="error"
+            showIcon
+            message="No se pudo enviar la solución"
+            description={submitError}
+            closable
+            onClose={() => setSubmitError(null)}
+          />
+        </div>
+      )}
 
       {isLoadingProblems && (
         <div className="zheta-app__loading">
@@ -121,12 +155,47 @@ export const App: React.FC = () => {
             </section>
 
             <aside className="zheta-app__col zheta-app__col--right">
-              {/* Marcador de posición para panel lateral derecho (F02) */}
+              <div className="job-summary">
+                <h2 className="job-summary__title">Estado del trabajo</h2>
+
+                {jobId ? (
+                  <>
+                    <div className="job-summary__status">
+                      <span className="job-summary__dot" aria-hidden="true" />
+                      Enviado
+                    </div>
+                    <div className="job-summary__job-id">
+                      <Text
+                        code
+                        copyable={{
+                          text: jobId,
+                          tooltips: ['Copiar jobId', 'Copiado'],
+                        }}
+                      >
+                        {jobId}
+                      </Text>
+                    </div>
+                    <p className="job-summary__hint">
+                      El detalle de pruebas y etapas aparecerá aquí.
+                    </p>
+                  </>
+                ) : (
+                  <p className="job-summary__hint">
+                    Envía una solución para generar un trabajo de análisis.
+                  </p>
+                )}
+              </div>
             </aside>
           </div>
 
           <section className="zheta-app__bottom-panel">
-            {/* Marcador de posición para panel inferior (F03 / F04) */}
+            <div className="zheta-app__bottom-empty">
+              <span className="zheta-app__bottom-title">Análisis</span>
+              <Text type="secondary">
+                El análisis por bloques, las gráficas y el reporte aparecerán
+                aquí cuando el trabajo termine.
+              </Text>
+            </div>
           </section>
         </main>
       )}
