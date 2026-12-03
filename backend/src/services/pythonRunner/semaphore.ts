@@ -10,7 +10,10 @@ export type Semaphore = {
   acquire: (timeoutMs: number) => Promise<() => void>;
 };
 
-export const createSemaphore = (maxConcurrency: number): Semaphore => {
+export const createSemaphore = (
+  maxConcurrency: number,
+  busyMessage = "Python runner is busy, try again later",
+): Semaphore => {
   let activeCount = 0;
   const waiters: Waiter[] = [];
 
@@ -52,7 +55,7 @@ export const createSemaphore = (maxConcurrency: number): Semaphore => {
             waiters.splice(index, 1);
           }
 
-          reject(new HttpError(503, "Python runner is busy, try again later"));
+          reject(new HttpError(503, busyMessage));
         }, timeoutMs),
       };
 

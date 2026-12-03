@@ -3,6 +3,8 @@ dist/
 *.tsbuildinfo
 *.log
 
+.data/
+
 .env
 .env.*
 !.env.example
