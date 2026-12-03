@@ -123,3 +123,19 @@ curl http://localhost:3000/api/python-runs \
 
 Use `PYTHON_RUNNER_MODE=mock` to iterate without CPython. The runner is not a
 security boundary; review the hardening checklist before exposing it publicly.
+
+### Python block instrumentation
+
+`POST /api/python-instrumentations` executes an instrumented temporary copy of
+the submitted code and reports direct and inclusive line-event/block-iteration
+counts mapped to the original source. See
+[docs/pythonInstrumentation.md](docs/pythonInstrumentation.md).
+
+```bash
+curl http://localhost:3000/api/python-instrumentations \
+  -H "Content-Type: application/json" \
+  -d '{"code":"def triangular(n):\n    total = 0\n    for i in range(n):\n        for j in range(i):\n            total += 1\n    return total\n","functionName":"triangular","tests":[{"args":[5],"expectedOutput":10}]}'
+```
+
+Instrumented timings include instrumentation overhead and must not be used as
+benchmark baselines; use `/api/python-runs` for performance measurements.
