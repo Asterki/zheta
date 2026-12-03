@@ -5,7 +5,7 @@ import type {
   PythonLineEventCount,
 } from "@shared";
 
-import { HttpError } from "../../utils/httpError";
+import { buildPythonBlockTree, createBlockProtocolError } from "./blockTree";
 import type { InstrumentationCounts } from "./types";
 
 export type BlockCountResult = {
@@ -14,56 +14,7 @@ export type BlockCountResult = {
   lineEventsByLine: PythonLineEventCount[];
 };
 
-const protocolError = (message: string): HttpError =>
-  new HttpError(502, `Python instrumentation protocol error: ${message}`);
-
-const buildChildren = (blockMap: PythonBlockMap): Map<string, string[]> => {
-  const blocksById = new Map(blockMap.blocks.map((block) => [block.blockId, block]));
-
-  if (blocksById.size !== blockMap.blocks.length) {
-    throw protocolError("duplicate block identifiers");
-  }
-
-  const root = blocksById.get(blockMap.rootBlockId);
-
-  if (!root) {
-    throw protocolError("the root block is missing");
-  }
-
-  if (root.parentBlockId !== null || root.depth !== 0) {
-    throw protocolError("the root block must be a depth-zero root");
-  }
-
-  const roots = blockMap.blocks.filter((block) => block.parentBlockId === null);
-
-  if (roots.length !== 1) {
-    throw protocolError("the block map must contain exactly one root");
-  }
-
-  const children = new Map<string, string[]>(
-    blockMap.blocks.map((block) => [block.blockId, []]),
-  );
-
-  for (const block of blockMap.blocks) {
-    if (block.parentBlockId === null) {
-      continue;
-    }
-
-    const parent = blocksById.get(block.parentBlockId);
-
-    if (!parent) {
-      throw protocolError(`block "${block.blockId}" references a missing parent`);
-    }
-
-    if (block.depth !== parent.depth + 1) {
-      throw protocolError(`block "${block.blockId}" has an inconsistent depth`);
-    }
-
-    children.get(parent.blockId)?.push(block.blockId);
-  }
-
-  return children;
-};
+const protocolError = createBlockProtocolError;
 
 const readDirectCounts = (
   blockMap: PythonBlockMap,
@@ -126,36 +77,13 @@ export const buildBlockCounts = (
   blockMap: PythonBlockMap,
   counts?: InstrumentationCounts,
 ): BlockCountResult => {
-  const children = buildChildren(blockMap);
+  const tree = buildPythonBlockTree(blockMap);
   const direct = readDirectCounts(blockMap, counts);
-  const order: string[] = [];
-  const visited = new Set<string>();
-  const pending = [blockMap.rootBlockId];
-
-  while (pending.length > 0) {
-    const blockId = pending.pop();
-
-    if (blockId === undefined || visited.has(blockId)) {
-      continue;
-    }
-
-    visited.add(blockId);
-    order.push(blockId);
-
-    for (const childId of children.get(blockId) ?? []) {
-      pending.push(childId);
-    }
-  }
-
-  if (visited.size !== blockMap.blocks.length) {
-    throw protocolError("the block map contains unreachable blocks or a cycle");
-  }
-
   const inclusiveLineEvents = new Map<string, number>();
   const inclusiveBlockIterations = new Map<string, number>();
 
-  for (let index = order.length - 1; index >= 0; index -= 1) {
-    const blockId = order[index];
+  for (let index = tree.order.length - 1; index >= 0; index -= 1) {
+    const blockId = tree.order[index];
 
     if (blockId === undefined) {
       continue;
@@ -164,7 +92,7 @@ export const buildBlockCounts = (
     let inclusiveLines = direct.lineEvents.get(blockId) ?? 0;
     let inclusiveIterations = direct.blockIterations.get(blockId) ?? 0;
 
-    for (const childId of children.get(blockId) ?? []) {
+    for (const childId of tree.children.get(blockId) ?? []) {
       inclusiveLines += inclusiveLineEvents.get(childId) ?? 0;
       inclusiveIterations += inclusiveBlockIterations.get(childId) ?? 0;
     }
