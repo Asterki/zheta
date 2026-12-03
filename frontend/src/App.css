@@ -307,6 +307,7 @@
 
 .code-editor-panel__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
@@ -330,6 +331,45 @@
 
 .code-editor-panel__draft svg {
   color: var(--zheta-green);
+}
+
+.code-editor-panel__draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.code-editor-panel__draft-note {
+  color: var(--zheta-text-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.code-editor-panel__draft--empty {
+  color: #767d86;
+}
+
+.code-editor-panel__restore-btn.ant-btn {
+  padding-inline: 6px;
+  color: var(--zheta-accent);
+}
+
+.code-editor-panel__restore-btn.ant-btn:hover {
+  background-color: rgba(76, 141, 255, 0.12) !important;
+  color: #a8c7ff !important;
+}
+
+.code-editor-panel__discard-btn.ant-btn {
+  padding-inline: 6px;
+  color: var(--zheta-text-secondary);
+}
+
+.code-editor-panel__discard-btn.ant-btn:hover {
+  background-color: rgba(239, 68, 68, 0.12) !important;
+  color: #ffb4b4 !important;
 }
 
 .code-editor-panel__editor-wrapper {

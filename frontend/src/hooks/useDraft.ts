@@ -1,6 +1,6 @@
-/* Guarda y recupera el código del editor por problema, para que no se pierda si falla el envío (F01).*/
+/* Guarda el código del editor por problema, pero solo lo restaura cuando el usuario lo pide. */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 const STORAGE_PREFIX = 'zheta_draft_';
 
@@ -8,16 +8,15 @@ function getStorageKey(problemId: string): string {
   return `${STORAGE_PREFIX}${problemId}`;
 }
 
-function readDraftFromStorage(problemId: string, fallbackCode: string): string {
+function readDraftFromStorage(problemId: string): string | null {
   if (!problemId) {
-    return fallbackCode;
+    return null;
   }
 
   try {
-    const saved = window.localStorage.getItem(getStorageKey(problemId));
-    return saved !== null ? saved : fallbackCode;
+    return window.localStorage.getItem(getStorageKey(problemId));
   } catch {
-    return fallbackCode;
+    return null;
   }
 }
 
@@ -25,21 +24,40 @@ export interface UseDraftResult {
   code: string;
   updateCode: (value: string) => void;
   resetDraft: () => void;
+  restoreDraft: () => void;
+  hasSavedDraft: boolean;
+  canRestoreDraft: boolean;
+}
+
+interface DraftState {
+  problemId: string;
+  activeCode: string | null;
+  storedCode: string | null;
+}
+
+function createDraftState(problemId: string): DraftState {
+  return {
+    problemId,
+    activeCode: null,
+    storedCode: readDraftFromStorage(problemId),
+  };
 }
 
 export function useDraft(problemId: string, initialCode: string): UseDraftResult {
-  // Guarda solo ediciones manuales asociadas al problemId en el que se escribieron
-  const [editedDraft, setEditedDraft] = useState<{
-    problemId: string;
-    value: string;
-  } | null>(null);
+  const [state, setState] = useState<DraftState>(() =>
+    createDraftState(problemId)
+  );
 
-  const code = useMemo(() => {
-    if (editedDraft && editedDraft.problemId === problemId) {
-      return editedDraft.value;
-    }
-    return readDraftFromStorage(problemId, initialCode);
-  }, [editedDraft, problemId, initialCode]);
+  // Al cambiar de problema se vuelve al código inicial; el borrador guardado
+  // queda disponible para restaurarlo manualmente.
+  if (state.problemId !== problemId) {
+    setState(createDraftState(problemId));
+  }
+
+  const code = state.activeCode ?? initialCode;
+  const hasSavedDraft = state.storedCode !== null;
+  const canRestoreDraft =
+    state.storedCode !== null && state.storedCode !== code;
 
   const updateCode = useCallback(
     (value: string) => {
@@ -47,7 +65,11 @@ export function useDraft(problemId: string, initialCode: string): UseDraftResult
         return;
       }
 
-      setEditedDraft({ problemId, value });
+      setState((current) => ({
+        ...current,
+        activeCode: value,
+        storedCode: value,
+      }));
 
       try {
         window.localStorage.setItem(getStorageKey(problemId), value);
@@ -58,24 +80,44 @@ export function useDraft(problemId: string, initialCode: string): UseDraftResult
     [problemId]
   );
 
+  const restoreDraft = useCallback(() => {
+    setState((current) => {
+      if (current.storedCode === null) {
+        return current;
+      }
+
+      return {
+        ...current,
+        activeCode: current.storedCode,
+      };
+    });
+  }, []);
+
   const resetDraft = useCallback(() => {
     if (!problemId) {
       return;
     }
 
-    setEditedDraft({ problemId, value: initialCode });
+    setState((current) => ({
+      ...current,
+      activeCode: null,
+      storedCode: null,
+    }));
 
     try {
       window.localStorage.removeItem(getStorageKey(problemId));
     } catch {
       // Ignora errores de acceso a localStorage
     }
-  }, [problemId, initialCode]);
+  }, [problemId]);
 
   return {
     code,
     updateCode,
     resetDraft,
+    restoreDraft,
+    hasSavedDraft,
+    canRestoreDraft,
   };
 }
 

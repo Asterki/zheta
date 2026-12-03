@@ -3,8 +3,13 @@ seleccionado y muestra la alerta roja inferior con las validaciones de envío.*/
 
 import React, { useEffect, useRef } from 'react';
 import Editor, { type BeforeMount, type OnMount } from '@monaco-editor/react';
-import { Typography } from 'antd';
-import { FiAlertTriangle, FiCheck } from 'react-icons/fi';
+import { Button, Typography } from 'antd';
+import {
+  FiAlertTriangle,
+  FiCheck,
+  FiRotateCcw,
+  FiTrash2,
+} from 'react-icons/fi';
 import type { Problem, ValidationErrorDetail } from '../types/problem';
 
 const { Text } = Typography;
@@ -49,6 +54,10 @@ export interface CodeEditorPanelProps {
   onChangeCode: (value: string) => void;
   validationErrors?: ValidationErrorDetail[];
   highlightRange?: EditorHighlightRange | null;
+  hasSavedDraft?: boolean;
+  canRestoreDraft?: boolean;
+  onRestoreDraft?: () => void;
+  onDiscardDraft?: () => void;
 }
 
 function formatValidationError(error: ValidationErrorDetail): string {
@@ -93,6 +102,10 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
   onChangeCode,
   validationErrors = [],
   highlightRange = null,
+  hasSavedDraft = false,
+  canRestoreDraft = false,
+  onRestoreDraft,
+  onDiscardDraft,
 }) => {
   const editorRef = useRef<MonacoEditor | null>(null);
   const decorationIdsRef = useRef<string[]>([]);
@@ -142,10 +155,43 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
     <section className="code-editor-panel" aria-label="Editor de código">
       <div className="code-editor-panel__header">
         <span className="code-editor-panel__filename">solution.py</span>
-        <span className="code-editor-panel__draft">
-          <FiCheck aria-hidden="true" />
-          Borrador guardado
-        </span>
+
+        <div className="code-editor-panel__draft-actions">
+          {canRestoreDraft ? (
+            <>
+              <span className="code-editor-panel__draft-note">
+                Hay un borrador guardado
+              </span>
+              <Button
+                type="text"
+                size="small"
+                icon={<FiRotateCcw aria-hidden="true" />}
+                className="code-editor-panel__restore-btn"
+                onClick={onRestoreDraft}
+              >
+                Restaurar
+              </Button>
+              <Button
+                type="text"
+                size="small"
+                icon={<FiTrash2 aria-hidden="true" />}
+                className="code-editor-panel__discard-btn"
+                onClick={onDiscardDraft}
+              >
+                Descartar
+              </Button>
+            </>
+          ) : hasSavedDraft ? (
+            <span className="code-editor-panel__draft">
+              <FiCheck aria-hidden="true" />
+              Borrador guardado
+            </span>
+          ) : (
+            <span className="code-editor-panel__draft code-editor-panel__draft--empty">
+              Código inicial
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="code-editor-panel__editor-wrapper">

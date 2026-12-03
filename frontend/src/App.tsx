@@ -70,10 +70,14 @@ export const App: React.FC = () => {
     return problems.find((item) => item.id === selectedProblemId) ?? null;
   }, [problems, selectedProblemId]);
 
-  const { code, updateCode } = useDraft(
-    selectedProblemId ?? '',
-    selectedProblem?.starterCode ?? ''
-  );
+  const {
+    code,
+    updateCode,
+    restoreDraft,
+    resetDraft,
+    hasSavedDraft,
+    canRestoreDraft,
+  } = useDraft(selectedProblemId ?? '', selectedProblem?.starterCode ?? '');
 
   const {
     job,
@@ -226,6 +230,10 @@ export const App: React.FC = () => {
                 onChangeCode={updateCode}
                 validationErrors={validationErrors}
                 highlightRange={highlightRange}
+                hasSavedDraft={hasSavedDraft}
+                canRestoreDraft={canRestoreDraft}
+                onRestoreDraft={restoreDraft}
+                onDiscardDraft={resetDraft}
               />
             </section>
 
