@@ -139,3 +139,18 @@ curl http://localhost:3000/api/python-instrumentations \
 
 Instrumented timings include instrumentation overhead and must not be used as
 benchmark baselines; use `/api/python-runs` for performance measurements.
+
+### Python line/block profiling and traced memory
+
+`POST /api/python-profilings` runs the function in three separate child-process
+phases: an uninstrumented baseline, a `sys.settrace` line profile with block
+aggregation, and a `tracemalloc` peak-memory trace. Line and block times are
+exclusive (`selfTimeNs`, nanoseconds); block inclusive values must not be summed.
+Traced memory is Python's `tracemalloc` peak, not process/container/host RSS. See
+[docs/pythonProfiling.md](docs/pythonProfiling.md).
+
+```bash
+curl http://localhost:3000/api/python-profilings \
+  -H "Content-Type: application/json" \
+  -d '{"code":"def triangular(n):\n    total = 0\n    for i in range(n):\n        for j in range(i):\n            total += 1\n    return total\n","functionName":"triangular","tests":[{"args":[5],"expectedOutput":10}]}'
+```

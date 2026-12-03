@@ -4,7 +4,9 @@ The backend can execute real Python functions through an isolated CPython child
 process per test case. User code never runs inside the Node.js API process.
 
 For block-level observability on an instrumented temporary copy, see
-[pythonInstrumentation.md](pythonInstrumentation.md).
+[pythonInstrumentation.md](pythonInstrumentation.md). For line/block timing and
+traced memory in separate child-process runs, see
+[pythonProfiling.md](pythonProfiling.md).
 
 > **Security warning:** this runner is defense-in-depth, **not a security
 > boundary**. It is not safe to expose to untrusted public traffic without

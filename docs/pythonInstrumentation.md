@@ -7,6 +7,10 @@ is never modified, and user code never runs inside the Node.js API process.
 The contracts align three concerns from the project plan: execution (`E01`),
 block events (`B01`), and the coordinated AST/block map (`M02`).
 
+For per-line timing and traced memory, see
+[pythonProfiling.md](pythonProfiling.md). Instrumentation counts events; profiling
+measures exclusive time and does not reuse the instrumented execution.
+
 ## Endpoint
 
 ```http
