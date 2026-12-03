@@ -8,6 +8,7 @@ import { AnalysisTabs } from './components/AnalysisTabs';
 import useDraft from './hooks/useDraft';
 import useJobPolling from './hooks/useJobPolling';
 import useBlockAnalysis from './hooks/useBlockAnalysis';
+import useGrowthReport from './hooks/useGrowthReport';
 import { listProblems } from './services/problemService';
 import type { CodeBlockAnalysis } from './types/analysis';
 import type { Problem, ValidationErrorDetail } from './types/problem';
@@ -91,6 +92,19 @@ export const App: React.FC = () => {
     error: blockError,
     refresh: refreshBlocks,
   } = useBlockAnalysis(jobId, { enabled: canLoadBlocks });
+
+  const canLoadReport =
+    job?.status === 'COMPLETADO' ||
+    job?.status === 'INCOMPLETO' ||
+    job?.status === 'ERROR' ||
+    job?.status === 'TIMEOUT';
+
+  const {
+    report,
+    isLoading: isLoadingReport,
+    error: reportError,
+    refresh: refreshReport,
+  } = useGrowthReport(jobId, { enabled: canLoadReport });
 
   const activeBlock = useMemo<CodeBlockAnalysis | null>(() => {
     const blocks = blockAnalysis?.blocks;
@@ -237,6 +251,10 @@ export const App: React.FC = () => {
               hasJob={Boolean(jobId)}
               jobStatus={job?.status ?? null}
               onRefreshBlocks={refreshBlocks}
+              report={report}
+              isLoadingReport={isLoadingReport}
+              reportError={reportError}
+              onRefreshReport={refreshReport}
             />
           </section>
         </main>

@@ -2,9 +2,14 @@
 
 import React from 'react';
 import { Tabs } from 'antd';
+import { AiAssistantTab } from './AiAssistantTab';
 import { BlockDetailsTab } from './BlockDetailsTab';
+import { GrowthChartTab } from './GrowthChartTab';
+import { ReportSummaryTab } from './ReportSummaryTab';
 import type { CodeBlockAnalysis } from '../types/analysis';
 import type { JobStatus } from '../types/job';
+import type { GrowthReportResponse } from '../types/reports';
+import type { ReportTabProps } from '../types/reportTab';
 
 export interface AnalysisTabsProps {
   blocks: CodeBlockAnalysis[];
@@ -15,10 +20,10 @@ export interface AnalysisTabsProps {
   hasJob: boolean;
   jobStatus: JobStatus | null;
   onRefreshBlocks: () => void;
-}
-
-function PendingTab({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <p className="analysis-tabs__placeholder">{children}</p>;
+  report: GrowthReportResponse | null;
+  isLoadingReport: boolean;
+  reportError: string | null;
+  onRefreshReport: () => void;
 }
 
 export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
@@ -30,7 +35,20 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
   hasJob,
   jobStatus,
   onRefreshBlocks,
+  report,
+  isLoadingReport,
+  reportError,
+  onRefreshReport,
 }) => {
+  const reportTabProps: ReportTabProps = {
+    report,
+    isLoading: isLoadingReport,
+    error: reportError,
+    hasJob,
+    jobStatus,
+    onRefresh: onRefreshReport,
+  };
+
   const items = [
     {
       key: 'bloques',
@@ -51,32 +69,17 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
     {
       key: 'graficas',
       label: 'Gráficas',
-      children: (
-        <PendingTab>
-          Las gráficas de tiempo y memoria contra el tamaño de entrada se
-          mostrarán aquí cuando el reporte esté disponible.
-        </PendingTab>
-      ),
+      children: <GrowthChartTab {...reportTabProps} />,
     },
     {
       key: 'reporte',
       label: 'Reporte',
-      children: (
-        <PendingTab>
-          El reporte consolidado, la familia de complejidad elegida y el ajuste
-          se mostrarán aquí.
-        </PendingTab>
-      ),
+      children: <ReportSummaryTab {...reportTabProps} />,
     },
     {
       key: 'asistente',
       label: 'Asistente IA',
-      children: (
-        <PendingTab>
-          Las sugerencias de la IA aparecerán en este panel separado cuando
-          estén disponibles.
-        </PendingTab>
-      ),
+      children: <AiAssistantTab {...reportTabProps} />,
     },
   ];
 
