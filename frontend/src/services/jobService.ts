@@ -4,16 +4,20 @@
 import {
   MOCK_BLOCK_ANALYSIS_BY_PROBLEM,
   MOCK_DEFAULT_JOB_RESULT,
+  MOCK_GROWTH_ERROR_REPORT,
+  MOCK_GROWTH_REPORT_BY_PROBLEM,
   MOCK_JOB_RESULTS_BY_PROBLEM,
   type MockJobResult,
 } from './mockData';
 import type { BlockAnalysisResponse } from '../types/analysis';
 import type { JobStatusResponse, StageState } from '../types/job';
+import type { GrowthReportResponse } from '../types/reports';
 
 // SUPUESTO PROVISIONAL: mientras B01 no exista, la consulta se simula con tiempos
 // y resultados locales. Cuando llegue el contrato real se reemplaza por requestJson.
 const MOCK_STATUS_DELAY_MS = 280;
 const MOCK_BLOCKS_DELAY_MS = 350;
+const MOCK_REPORT_DELAY_MS = 380;
 const MOCK_QUEUED_MS = 600;
 const MOCK_TESTS_MS = 1300;
 const MOCK_PROFILING_MS = 2000;
@@ -147,4 +151,37 @@ export async function getBlockAnalysis(
     jobId,
     blocks: blocks.map((block) => ({ ...block })),
   };
+}
+
+export async function getGrowthReport(
+  jobId: string
+): Promise<GrowthReportResponse> {
+  await delay(MOCK_REPORT_DELAY_MS);
+
+  const context = mockJobs.get(jobId);
+
+  if (!context || Date.now() - context.startedAt < MOCK_PROFILING_MS) {
+    return {
+      ...MOCK_GROWTH_ERROR_REPORT,
+      jobId,
+      inconclusiveReason:
+        'El reporte todavía no está disponible para este trabajo.',
+    };
+  }
+
+  const result = MOCK_JOB_RESULTS_BY_PROBLEM[context.problemId];
+
+  if (
+    !result ||
+    result.status === 'ERROR' ||
+    result.status === 'TIMEOUT' ||
+    result.status === 'DESCONOCIDO'
+  ) {
+    return { ...MOCK_GROWTH_ERROR_REPORT, jobId };
+  }
+
+  const template =
+    MOCK_GROWTH_REPORT_BY_PROBLEM[context.problemId] ?? MOCK_GROWTH_ERROR_REPORT;
+
+  return { ...template, jobId };
 }

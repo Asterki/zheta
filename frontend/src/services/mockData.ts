@@ -5,6 +5,7 @@ sin que los componentes se enteren.*/
 import type { CodeBlockAnalysis } from '../types/analysis';
 import type { JobStatus, StageState, TestCaseResult, TestSummary } from '../types/job';
 import type { Problem, SubmitResponse } from '../types/problem';
+import type { GrowthReportResponse } from '../types/reports';
 
 // SUPUESTO PROVISIONAL: datos simulados para F01 mientras se implementa B01.
 export const MOCK_PROBLEMS: Problem[] = [
@@ -376,3 +377,205 @@ export const MOCK_BLOCK_ANALYSIS_BY_PROBLEM: Record<
   'prob-suma-pares': MOCK_SUMA_BLOCKS,
   'prob-busqueda-binaria': MOCK_BUSQUEDA_BLOCKS_INCOMPLETE,
 };
+
+// SUPUESTO PROVISIONAL: reporte de crecimiento simulado para F04. La forma real
+// de los puntos, curvas y sugerencias llegará con B01/E04/M03.
+const MOCK_SUMA_GROWTH_REPORT: GrowthReportResponse = {
+  jobId: 'job_simulado',
+  inputFamily: 'n (longitud de la lista)',
+  selectedComplexityFamily: 'Θ(n)',
+  isFitInconclusive: false,
+  fitErrorMetric: { name: 'R²', value: 0.992 },
+  dataPoints: [
+    {
+      n: 1000,
+      timeValue: 0.18,
+      timeUnit: 'ms',
+      memoryValue: 0.32,
+      memoryUnit: 'MiB',
+      provenance: 'OBSERVADO',
+      isReservedEvaluationPoint: false,
+      timeStdDev: 0.01,
+      memoryStdDev: 0.02,
+    },
+    {
+      n: 2000,
+      timeValue: 0.36,
+      timeUnit: 'ms',
+      memoryValue: 0.64,
+      memoryUnit: 'MiB',
+      provenance: 'OBSERVADO',
+      isReservedEvaluationPoint: false,
+      timeStdDev: 0.02,
+      memoryStdDev: 0.03,
+    },
+    {
+      n: 4000,
+      timeValue: 0.72,
+      timeUnit: 'ms',
+      memoryValue: 1.28,
+      memoryUnit: 'MiB',
+      provenance: 'OBSERVADO',
+      isReservedEvaluationPoint: false,
+      timeStdDev: 0.03,
+      memoryStdDev: 0.05,
+    },
+    {
+      n: 8000,
+      timeValue: 1.45,
+      timeUnit: 'ms',
+      memoryValue: 2.56,
+      memoryUnit: 'MiB',
+      provenance: 'OBSERVADO',
+      isReservedEvaluationPoint: false,
+      timeStdDev: 0.05,
+      memoryStdDev: 0.08,
+    },
+    {
+      n: 16000,
+      timeValue: 2.92,
+      timeUnit: 'ms',
+      memoryValue: 5.12,
+      memoryUnit: 'MiB',
+      provenance: 'ESTIMADO',
+      isReservedEvaluationPoint: false,
+      timeStdDev: 0.09,
+      memoryStdDev: 0.12,
+    },
+    {
+      n: 32000,
+      timeValue: 5.88,
+      timeUnit: 'ms',
+      memoryValue: 10.24,
+      memoryUnit: 'MiB',
+      provenance: 'OBSERVADO',
+      isReservedEvaluationPoint: true,
+      timeStdDev: 0.15,
+      memoryStdDev: 0.2,
+    },
+  ],
+  candidateCurves: [
+    {
+      id: 'tiempo-lineal',
+      familyLabel: 'O(n)',
+      formulaLatex: 'T(n) = c \\cdot n',
+      metric: 'TIEMPO',
+      unit: 'ms',
+      rSquared: 0.992,
+      points: [
+        { n: 1000, value: 0.18 },
+        { n: 2000, value: 0.36 },
+        { n: 4000, value: 0.73 },
+        { n: 8000, value: 1.46 },
+        { n: 16000, value: 2.93 },
+        { n: 32000, value: 5.86 },
+      ],
+    },
+    {
+      id: 'tiempo-nlogn',
+      familyLabel: 'O(n log n)',
+      formulaLatex: 'T(n) = c \\cdot n \\log n',
+      metric: 'TIEMPO',
+      unit: 'ms',
+      rSquared: 0.945,
+      points: [
+        { n: 1000, value: 0.18 },
+        { n: 2000, value: 0.4 },
+        { n: 4000, value: 0.87 },
+        { n: 8000, value: 1.88 },
+        { n: 16000, value: 4.04 },
+        { n: 32000, value: 8.66 },
+      ],
+    },
+    {
+      id: 'memoria-lineal',
+      familyLabel: 'O(n)',
+      formulaLatex: 'M(n) = c \\cdot n',
+      metric: 'MEMORIA',
+      unit: 'MiB',
+      rSquared: 0.998,
+      points: [
+        { n: 1000, value: 0.32 },
+        { n: 2000, value: 0.64 },
+        { n: 4000, value: 1.28 },
+        { n: 8000, value: 2.56 },
+        { n: 16000, value: 5.12 },
+        { n: 32000, value: 10.24 },
+      ],
+    },
+    {
+      id: 'memoria-constante',
+      familyLabel: 'O(1)',
+      formulaLatex: 'M(n) = c',
+      metric: 'MEMORIA',
+      unit: 'MiB',
+      rSquared: 0.31,
+      points: [
+        { n: 1000, value: 0.32 },
+        { n: 2000, value: 0.32 },
+        { n: 4000, value: 0.32 },
+        { n: 8000, value: 0.32 },
+        { n: 16000, value: 0.32 },
+        { n: 32000, value: 0.32 },
+      ],
+    },
+  ],
+  aiStatus: 'DISPONIBLE',
+  aiSuggestions: [
+    {
+      id: 'sugerencia-comprension',
+      title: 'Usar una suma por comprensión',
+      explanation:
+        'Puedes reemplazar el bucle por una suma de comprensión para reducir la sobrecarga del intérprete.',
+      suggestedCode:
+        'def solve(arr: list[int]) -> int:\n    return sum(x for x in arr if x % 2 == 0)',
+      targetLines: { startLine: 2, endLine: 5 },
+      provenance: 'SUGERIDO_IA',
+    },
+    {
+      id: 'sugerencia-memoria',
+      title: 'Mantener el enfoque iterativo',
+      explanation:
+        'La versión actual no materializa listas intermedias; conserva ese enfoque si el arreglo es grande.',
+      targetLines: { startLine: 3, endLine: 5 },
+      provenance: 'SUGERIDO_IA',
+    },
+  ],
+};
+
+const MOCK_BUSQUEDA_GROWTH_REPORT: GrowthReportResponse = {
+  jobId: 'job_simulado',
+  inputFamily: 'n (longitud del arreglo)',
+  selectedComplexityFamily: null,
+  isFitInconclusive: true,
+  inconclusiveReason:
+    'El profiling falló antes de recolectar puntos suficientes para ajustar una familia.',
+  dataPoints: [],
+  candidateCurves: [],
+  aiStatus: 'NO_DISPONIBLE',
+  aiSuggestions: [],
+};
+
+const MOCK_ERROR_GROWTH_REPORT: GrowthReportResponse = {
+  jobId: 'job_simulado',
+  inputFamily: 'No disponible',
+  selectedComplexityFamily: null,
+  isFitInconclusive: true,
+  inconclusiveReason:
+    'El trabajo terminó con error antes de generar mediciones.',
+  dataPoints: [],
+  candidateCurves: [],
+  aiStatus: 'ERROR',
+  aiSuggestions: [],
+};
+
+export const MOCK_GROWTH_REPORT_BY_PROBLEM: Record<
+  string,
+  GrowthReportResponse
+> = {
+  'prob-suma-pares': MOCK_SUMA_GROWTH_REPORT,
+  'prob-busqueda-binaria': MOCK_BUSQUEDA_GROWTH_REPORT,
+};
+
+export const MOCK_GROWTH_ERROR_REPORT: GrowthReportResponse =
+  MOCK_ERROR_GROWTH_REPORT;
