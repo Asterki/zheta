@@ -15,7 +15,11 @@
 
 /* Barra superior */
 .top-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(280px, 680px) minmax(
+      140px,
+      1fr
+    );
   align-items: center;
   gap: 20px;
   padding: 18px 24px;
@@ -28,6 +32,7 @@
   align-items: baseline;
   gap: 8px;
   flex-shrink: 0;
+  justify-self: start;
 }
 
 .top-bar__logo {
@@ -46,6 +51,8 @@
 
 .top-bar__selector {
   flex: 1;
+  justify-self: center;
+  width: 100%;
   max-width: 680px;
   min-width: 220px;
   height: 44px;
@@ -97,6 +104,7 @@
 .top-bar__actions {
   display: flex;
   align-items: center;
+  justify-self: end;
   gap: 12px;
   flex-shrink: 0;
 }
@@ -1467,6 +1475,17 @@
     min-height: calc(100vh - 24px);
     margin: 12px auto;
     border-radius: 12px;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .top-bar__selector {
+    width: auto;
+    flex: 1;
   }
 
   .zheta-app__three-columns {
