@@ -146,6 +146,47 @@ describe(
             { args: [[1, -2, 3]], expectedOutput: 4 },
           ],
         },
+        {
+          code: [
+            "counter = 0",
+            "",
+            "def bump(amount):",
+            "    global counter",
+            "    counter += amount",
+            "    return counter",
+            "",
+          ].join("\n"),
+          functionName: "bump",
+          tests: [
+            { args: [2], expectedOutput: 2 },
+            { args: [5], expectedOutput: 5 },
+          ],
+        },
+        {
+          code: [
+            "class Accumulator:",
+            "    def __init__(self):",
+            "        self.total = 0",
+            "",
+            "    def add(self, value):",
+            "        self.total += value",
+            "        return self.total",
+            "",
+            "def accumulate(values):",
+            "    accumulator = Accumulator()",
+            "    for value in values:",
+            "        try:",
+            "            accumulator.add(value)",
+            "        except ValueError:",
+            "            pass",
+            "        finally:",
+            "            pass",
+            "    return accumulator.total",
+            "",
+          ].join("\n"),
+          functionName: "accumulate",
+          tests: [{ args: [[1, 2, 3]], expectedOutput: 6 }],
+        },
       ];
 
       for (const example of examples) {
