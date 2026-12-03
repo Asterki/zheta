@@ -2,9 +2,9 @@
 /* Layout del panel principal: barra superior, tres columnas y panel inferior. */
 
 .zheta-app {
-  width: min(1480px, calc(100% - 48px));
-  min-height: calc(100vh - 48px);
-  margin: 24px auto;
+  width: calc(100% - 24px);
+  min-height: calc(100vh - 24px);
+  margin: 12px auto;
   display: flex;
   flex-direction: column;
   background-color: var(--zheta-shell);
@@ -785,8 +785,8 @@
   background-color: var(--zheta-accent);
 }
 
-.analysis-tabs .ant-tabs-content-holder {
-  padding: 16px 20px 20px;
+.analysis-tabs .ant-tabs-content {
+  padding: 24px 28px 28px;
 }
 
 .analysis-tabs__placeholder {
@@ -1482,6 +1482,10 @@
   .code-editor-panel {
     min-height: 420px;
   }
+
+  .analysis-tabs .ant-tabs-content {
+    padding: 16px 20px 20px;
+  }
 }
 
 @media (max-width: 900px) {
@@ -1503,7 +1507,7 @@
     padding: 0 14px;
   }
 
-  .analysis-tabs .ant-tabs-content-holder {
+  .analysis-tabs .ant-tabs-content {
     padding: 12px 14px 16px;
   }
 
