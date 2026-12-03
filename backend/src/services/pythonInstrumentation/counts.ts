@@ -98,13 +98,14 @@ const readDirectCounts = (
 
 const readLineEventsByLine = (
   counts: InstrumentationCounts | undefined,
+  sourceLineCount: number,
 ): PythonLineEventCount[] => {
   const entries: PythonLineEventCount[] = [];
 
   for (const [key, count] of Object.entries(counts?.lineEventsByLine ?? {})) {
     const line = Number(key);
 
-    if (!Number.isInteger(line) || line <= 0) {
+    if (!Number.isInteger(line) || line <= 0 || line > sourceLineCount) {
       throw protocolError(`invalid source line "${key}" in line-event counts`);
     }
 
@@ -199,9 +200,19 @@ export const buildBlockCounts = (
     throw protocolError("the root inclusive counts do not match the direct totals");
   }
 
+  const lineEventsByLine = readLineEventsByLine(counts, blockMap.sourceLineCount);
+  const lineEventsByLineTotal = lineEventsByLine.reduce(
+    (total, entry) => total + entry.count,
+    0,
+  );
+
+  if (lineEventsByLineTotal !== totals.lineEvents) {
+    throw protocolError("per-line counts do not match the line-event total");
+  }
+
   return {
     blocks,
     totals,
-    lineEventsByLine: readLineEventsByLine(counts),
+    lineEventsByLine,
   };
 };

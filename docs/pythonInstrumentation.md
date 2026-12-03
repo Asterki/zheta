@@ -276,7 +276,9 @@ and per block entry. `instrumentationMs`, `executionMs`, `durationMs`, and the
 run summary's `durationMs` may all be affected by instrumentation overhead.
 
 **Never use instrumented timings as a benchmark baseline.** Use the uninstrumented
-`POST /api/python-runs` endpoint for performance measurements.
+`POST /api/python-runs` endpoint for performance measurements. Instrumentation
+overhead can also push a borderline case into its timeout; raise `timeoutMs` for
+observability runs when needed.
 
 ## Configuration
 
@@ -287,6 +289,9 @@ concurrency, and queue timeout. Two additional variables control it:
 | --- | --- | --- |
 | `PYTHON_INSTRUMENTATION_MAX_BLOCKS` | `2000` | Maximum block map size. Larger programs fail with `InstrumentationLimitExceeded`. |
 | `PYTHON_INSTRUMENTATION_MAX_TOTAL_MS` | `60000` | Global budget for one instrumentation request. |
+
+Instrumentation always uses real CPython; `PYTHON_RUNNER_MODE=mock` does not
+apply to this endpoint.
 
 ## Tests
 
