@@ -65,6 +65,11 @@ export is the POST document plus `exportedAt`, and is the stable format for
 The generator is preparation, never part of a sample. The harness builds the
 argument list in the CPython child process before starting the timer.
 
+Generator and size coordination is explicit: the caller supplies `problemId`,
+`generator`, `seed`, and the increasing `sizes` ladder. There is no hidden
+server-side per-problem table, so a problem owner can change its generator or
+size ladder in the request and keep the choice recorded in the experiment.
+
 | `generator.kind` | Argument | Determinism |
 | --- | --- | --- |
 | `ascending-integers` | `[0, 1, ..., size - 1]` | Independent of `seed`. |
