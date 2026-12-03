@@ -1,0 +1,11 @@
+{
+  "extends": "./backend/tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@shared": ["shared/src/index.ts"],
+      "@shared/*": ["shared/src/*"]
+    }
+  },
+  "include": []
+}

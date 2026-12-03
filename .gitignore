@@ -2,6 +2,10 @@ node_modules/
 dist/
 *.tsbuildinfo
 *.log
+__pycache__/
+*.pyc
+
+.data/
 
 .env
 .env.*

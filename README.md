@@ -154,3 +154,46 @@ curl http://localhost:3000/api/python-profilings \
   -H "Content-Type: application/json" \
   -d '{"code":"def triangular(n):\n    total = 0\n    for i in range(n):\n        for j in range(i):\n            total += 1\n    return total\n","functionName":"triangular","tests":[{"args":[5],"expectedOutput":10}]}'
 ```
+
+### Experimental Python growth benchmarks
+
+`POST /api/python-benchmarks` runs an uninstrumented function over increasing
+input sizes with repeated samples, deterministic generators, and explicit
+distinct/repeated input families. Input generation and copies happen outside the
+timed region, and earlier samples survive when a larger size is interrupted. The
+store is append-only and is exported for `M03` with
+`GET /api/python-benchmarks/:experimentId/export`. Benchmark runs acquire an
+exclusive inference gate so AI requests cannot overlap a measurement. See
+[docs/pythonBenchmark.md](docs/pythonBenchmark.md).
+
+```bash
+curl http://localhost:3000/api/python-benchmarks \
+  -H "Content-Type: application/json" \
+  -d '{"experimentId":"growth-sum","problemId":"sum-list","code":"def total(values):\n    return sum(values)\n","functionName":"total","generator":{"kind":"random-integers"},"seed":7,"sizes":[1000,2000,4000],"families":[{"id":"distinct","kind":"distinct"},{"id":"repeated","kind":"repeated"}],"repetitions":5,"warmupRepetitions":1}'
+```
+
+### Análisis matemático
+
+The backend exposes `/api/math-analysis` to derive abstract work from the Python
+AST, fit empirical curves, validate M02 against E02 counts, and produce a demo
+that keeps the three evidence pillars separate.
+
+- `POST /api/math-analysis/analyze`
+- `POST /api/math-analysis/fit-curves`
+- `POST /api/math-analysis/validate-suite`
+- `GET /api/math-analysis/demo`
+
+The symbolic analyzer needs CPython 3.9+ and SymPy. The Docker image installs
+`python3-sympy`; for a local interpreter run `python -m pip install sympy`. See
+[math-analysis-spec.md](docs/math-analysis-spec.md) and
+[math-analysis-theory.md](docs/math-analysis-theory.md).
+
+```bash
+curl http://localhost:3000/api/math-analysis/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"code":"def triangular(n):\n    for i in range(n - 1):\n        for j in range(i + 1, n):\n            x = 1\n","functionName":"triangular"}'
+```
+
+```bash
+curl http://localhost:3000/api/math-analysis/demo
+```

@@ -40,6 +40,22 @@ const envSchema = z.object({
     .min(100)
     .max(240_000)
     .default(90_000),
+  BENCHMARK_MAX_INPUT_SIZE: z.coerce.number().int().min(100).max(10_000_000).default(1_000_000),
+  BENCHMARK_MAX_TOTAL_MS: z.coerce
+    .number()
+    .int()
+    .min(1_000)
+    .max(600_000)
+    .default(120_000),
+  BENCHMARK_MAX_SAMPLES: z.coerce.number().int().min(1).max(10_000).default(400),
+  BENCHMARK_INFERENCE_LOCK_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .min(100)
+    .max(120_000)
+    .default(30_000),
+  BENCHMARK_DATA_DIR: z.string().min(1).default(".data/benchmarks"),
+  MATH_ANALYZER_TIMEOUT_MS: z.coerce.number().int().min(500).max(120_000).default(60_000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
