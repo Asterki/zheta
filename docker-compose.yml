@@ -28,6 +28,7 @@ services:
       BENCHMARK_MAX_SAMPLES: ${BENCHMARK_MAX_SAMPLES:-400}
       BENCHMARK_INFERENCE_LOCK_TIMEOUT_MS: ${BENCHMARK_INFERENCE_LOCK_TIMEOUT_MS:-30000}
       BENCHMARK_DATA_DIR: ${BENCHMARK_DATA_DIR:-/app/data/benchmarks}
+      MATH_ANALYZER_TIMEOUT_MS: ${MATH_ANALYZER_TIMEOUT_MS:-60000}
     volumes:
       - backend_benchmarks:/app/data/benchmarks
     ports:

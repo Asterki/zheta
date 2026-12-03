@@ -171,3 +171,29 @@ curl http://localhost:3000/api/python-benchmarks \
   -H "Content-Type: application/json" \
   -d '{"experimentId":"growth-sum","problemId":"sum-list","code":"def total(values):\n    return sum(values)\n","functionName":"total","generator":{"kind":"random-integers"},"seed":7,"sizes":[1000,2000,4000],"families":[{"id":"distinct","kind":"distinct"},{"id":"repeated","kind":"repeated"}],"repetitions":5,"warmupRepetitions":1}'
 ```
+
+### Análisis matemático
+
+The backend exposes `/api/math-analysis` to derive abstract work from the Python
+AST, fit empirical curves, validate M02 against E02 counts, and produce a demo
+that keeps the three evidence pillars separate.
+
+- `POST /api/math-analysis/analyze`
+- `POST /api/math-analysis/fit-curves`
+- `POST /api/math-analysis/validate-suite`
+- `GET /api/math-analysis/demo`
+
+The symbolic analyzer needs CPython 3.9+ and SymPy. The Docker image installs
+`python3-sympy`; for a local interpreter run `python -m pip install sympy`. See
+[math-analysis-spec.md](docs/math-analysis-spec.md) and
+[math-analysis-theory.md](docs/math-analysis-theory.md).
+
+```bash
+curl http://localhost:3000/api/math-analysis/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"code":"def triangular(n):\n    for i in range(n - 1):\n        for j in range(i + 1, n):\n            x = 1\n","functionName":"triangular"}'
+```
+
+```bash
+curl http://localhost:3000/api/math-analysis/demo
+```

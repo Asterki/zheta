@@ -55,6 +55,7 @@ const envSchema = z.object({
     .max(120_000)
     .default(30_000),
   BENCHMARK_DATA_DIR: z.string().min(1).default(".data/benchmarks"),
+  MATH_ANALYZER_TIMEOUT_MS: z.coerce.number().int().min(500).max(120_000).default(60_000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
