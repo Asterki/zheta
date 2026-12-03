@@ -1,16 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Spin, Typography } from 'antd';
+import { Alert, Spin } from 'antd';
 import { TopBar } from './components/TopBar';
 import { ProblemStatement } from './components/ProblemStatement';
 import { CodeEditorPanel } from './components/CodeEditorPanel';
 import { JobStatusPanel } from './components/JobStatusPanel';
+import { AnalysisTabs } from './components/AnalysisTabs';
 import useDraft from './hooks/useDraft';
 import useJobPolling from './hooks/useJobPolling';
+import useBlockAnalysis from './hooks/useBlockAnalysis';
 import { listProblems } from './services/problemService';
+import type { CodeBlockAnalysis } from './types/analysis';
 import type { Problem, ValidationErrorDetail } from './types/problem';
 import './App.css';
-
-const { Text } = Typography;
 
 export const App: React.FC = () => {
   const [problems, setProblems] = useState<Problem[]>([]);
@@ -21,9 +22,11 @@ export const App: React.FC = () => {
   const [validationErrors, setValidationErrors] = useState<ValidationErrorDetail[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Huecos reservados para futuras entregas (F02 / F03)
   const [jobId, setJobId] = useState<string | null>(null);
-  const [selectedBlockId] = useState<string | null>(null);
+  const [blockSelection, setBlockSelection] = useState<{
+    jobId: string;
+    blockId: string;
+  } | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -79,11 +82,58 @@ export const App: React.FC = () => {
     refresh: refreshJob,
   } = useJobPolling(jobId);
 
+  const canLoadBlocks =
+    job?.status === 'COMPLETADO' || job?.status === 'INCOMPLETO';
+
+  const {
+    analysis: blockAnalysis,
+    isLoading: isLoadingBlocks,
+    error: blockError,
+    refresh: refreshBlocks,
+  } = useBlockAnalysis(jobId, { enabled: canLoadBlocks });
+
+  const activeBlock = useMemo<CodeBlockAnalysis | null>(() => {
+    const blocks = blockAnalysis?.blocks;
+    if (!blocks || blocks.length === 0) {
+      return null;
+    }
+
+    if (blockSelection && blockSelection.jobId === blockAnalysis.jobId) {
+      const selected = blocks.find(
+        (block) => block.blockId === blockSelection.blockId
+      );
+      if (selected) {
+        return selected;
+      }
+    }
+
+    return blocks[0];
+  }, [blockAnalysis, blockSelection]);
+
+  const activeBlockId = activeBlock?.blockId ?? null;
+
+  const highlightRange = useMemo(
+    () =>
+      activeBlock
+        ? { startLine: activeBlock.startLine, endLine: activeBlock.endLine }
+        : null,
+    [activeBlock]
+  );
+
   const handleSelectProblem = (id: string) => {
     setSelectedProblemId(id);
     setValidationErrors([]);
     setSubmitError(null);
     setJobId(null);
+    setBlockSelection(null);
+  };
+
+  const handleSelectBlock = (blockId: string) => {
+    if (!blockAnalysis) {
+      return;
+    }
+
+    setBlockSelection({ jobId: blockAnalysis.jobId, blockId });
   };
 
   const handleSubmitted = (submittedJobId: string) => {
@@ -104,7 +154,7 @@ export const App: React.FC = () => {
     <div
       className="zheta-app"
       data-job-id={jobId ?? ''}
-      data-block-id={selectedBlockId ?? ''}
+      data-block-id={activeBlockId ?? ''}
     >
       <TopBar
         problems={problems}
@@ -161,6 +211,7 @@ export const App: React.FC = () => {
                 code={code}
                 onChangeCode={updateCode}
                 validationErrors={validationErrors}
+                highlightRange={highlightRange}
               />
             </section>
 
@@ -177,13 +228,16 @@ export const App: React.FC = () => {
           </div>
 
           <section className="zheta-app__bottom-panel">
-            <div className="zheta-app__bottom-empty">
-              <span className="zheta-app__bottom-title">Análisis</span>
-              <Text type="secondary">
-                El análisis por bloques, las gráficas y el reporte aparecerán
-                aquí cuando el trabajo termine.
-              </Text>
-            </div>
+            <AnalysisTabs
+              blocks={blockAnalysis?.blocks ?? []}
+              activeBlock={activeBlock}
+              onSelectBlock={handleSelectBlock}
+              isLoadingBlocks={isLoadingBlocks}
+              blockError={blockError}
+              hasJob={Boolean(jobId)}
+              jobStatus={job?.status ?? null}
+              onRefreshBlocks={refreshBlocks}
+            />
           </section>
         </main>
       )}

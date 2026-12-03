@@ -1,13 +1,20 @@
 /* Envuelve a Monaco con números de línea. Guarda el borrador con useDraft, resalta el rango del bloque
 seleccionado y muestra la alerta roja inferior con las validaciones de envío.*/
 
-import React from 'react';
-import Editor, { type BeforeMount } from '@monaco-editor/react';
+import React, { useEffect, useRef } from 'react';
+import Editor, { type BeforeMount, type OnMount } from '@monaco-editor/react';
 import { Typography } from 'antd';
 import { FiAlertTriangle, FiCheck } from 'react-icons/fi';
 import type { Problem, ValidationErrorDetail } from '../types/problem';
 
 const { Text } = Typography;
+
+type MonacoEditor = Parameters<OnMount>[0];
+
+export interface EditorHighlightRange {
+  startLine: number;
+  endLine: number;
+}
 
 const MONACO_THEME = 'zheta-dark';
 
@@ -41,6 +48,7 @@ export interface CodeEditorPanelProps {
   code: string;
   onChangeCode: (value: string) => void;
   validationErrors?: ValidationErrorDetail[];
+  highlightRange?: EditorHighlightRange | null;
 }
 
 function formatValidationError(error: ValidationErrorDetail): string {
@@ -48,15 +56,72 @@ function formatValidationError(error: ValidationErrorDetail): string {
   return `${linePrefix}${error.message}`;
 }
 
+function applyHighlight(
+  editor: MonacoEditor,
+  range: EditorHighlightRange | null,
+  decorationIds: string[]
+): string[] {
+  if (!range) {
+    return editor.deltaDecorations(decorationIds, []);
+  }
+
+  const nextDecorations = editor.deltaDecorations(decorationIds, [
+    {
+      range: {
+        startLineNumber: range.startLine,
+        startColumn: 1,
+        endLineNumber: range.endLine,
+        endColumn: 1,
+      },
+      options: {
+        isWholeLine: true,
+        className: 'code-editor-panel__highlight',
+        linesDecorationsClassName: 'code-editor-panel__highlight-gutter',
+        zIndex: 1,
+      },
+    },
+  ]);
+
+  editor.revealLineInCenterIfOutsideViewport(range.startLine);
+
+  return nextDecorations;
+}
+
 export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
   problem,
   code,
   onChangeCode,
   validationErrors = [],
+  highlightRange = null,
 }) => {
+  const editorRef = useRef<MonacoEditor | null>(null);
+  const decorationIdsRef = useRef<string[]>([]);
+
   const handleEditorChange = (value: string | undefined) => {
     onChangeCode(value ?? '');
   };
+
+  const handleEditorMount: OnMount = (editor) => {
+    editorRef.current = editor;
+    decorationIdsRef.current = applyHighlight(
+      editor,
+      highlightRange,
+      decorationIdsRef.current
+    );
+  };
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) {
+      return;
+    }
+
+    decorationIdsRef.current = applyHighlight(
+      editor,
+      highlightRange,
+      decorationIdsRef.current
+    );
+  }, [highlightRange]);
 
   if (!problem) {
     return (
@@ -90,6 +155,7 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
           theme={MONACO_THEME}
           value={code}
           beforeMount={configureMonacoTheme}
+          onMount={handleEditorMount}
           onChange={handleEditorChange}
           loading={
             <div className="code-editor-panel__loading">
