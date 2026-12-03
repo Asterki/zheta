@@ -129,9 +129,9 @@ export type PythonProfilingRunMetadata = z.infer<typeof pythonProfilingRunMetada
  * durations are reported separately and must not be added into a single total.
  */
 export const pythonProfilingRunsSchema = z.object({
-  baseline: pythonProfilingRunMetadataSchema,
-  profiling: pythonProfilingRunMetadataSchema,
-  memory: pythonProfilingRunMetadataSchema,
+  baseline: pythonProfilingRunMetadataSchema.extend({ tracing: z.literal(false) }),
+  profiling: pythonProfilingRunMetadataSchema.extend({ tracing: z.literal(true) }),
+  memory: pythonProfilingRunMetadataSchema.extend({ tracing: z.literal(false) }),
 });
 
 export type PythonProfilingRuns = z.infer<typeof pythonProfilingRunsSchema>;
