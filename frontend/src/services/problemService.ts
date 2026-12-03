@@ -2,9 +2,9 @@
 
 import {
   MOCK_PROBLEMS,
-  MOCK_SUBMIT_SUCCESS,
   MOCK_SUBMIT_VALIDATION_ERROR,
 } from './mockData';
+import { registerMockJob } from './jobService';
 import type { Problem, SubmitRequest, SubmitResponse } from '../types/problem';
 
 // SUPUESTO PROVISIONAL: mientras B01 no exista, los servicios trabajan con mocks.
@@ -35,5 +35,10 @@ export async function submitSolution(
     return MOCK_SUBMIT_VALIDATION_ERROR;
   }
 
-  return MOCK_SUBMIT_SUCCESS;
+  // SUPUESTO PROVISIONAL: el jobId lo generará B01. Se usa uno distinto por envío
+  // para que el polling de F02 se reinicie al enviar una nueva solución.
+  const jobId = `job_${Math.random().toString(36).slice(2, 8)}`;
+  registerMockJob(jobId, request.problemId);
+
+  return { success: true, jobId };
 }
