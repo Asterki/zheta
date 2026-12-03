@@ -71,6 +71,8 @@ example is abridged: `blockMap.blocks` and `cases[].blocks` only show one block.
           "blockId": "blk:function:1:0:6:16:1",
           "parentBlockId": "blk:module:1:0:6:0:0",
           "kind": "function",
+          "nodeType": "FunctionDef",
+          "suiteField": "body",
           "label": "function triangular",
           "depth": 1,
           "isAsync": false,
@@ -130,6 +132,9 @@ error). Each result still reports the normal `exception` status.
 - `headerRange` points at the construct that owns the suite (`def`, `for`, `if`,
   `except`, match pattern, and so on).
 - `sourceRange` points at the statements in that suite in the original source.
+- `nodeType` is the raw Python AST class (`Module`, `FunctionDef`, `For`,
+  `ExceptHandler`, `match_case`, ...), and `suiteField` identifies which suite
+  of that node is represented (`body`, `orelse`, or `finalbody`).
 - Block identifiers are deterministic for a given source:
   `blk:<kind>:<startLine>:<startColumn>:<endLine>:<endColumn>:<ordinal>`.
   The module block uses `blk:module:1:0:<lineCount>:0:<ordinal>`.
@@ -203,7 +208,9 @@ inclusive column.
 
 ## Supported Python constructs
 
-The instrumenter supports ordinary synchronous Python 3 code:
+The instrumenter uses `ast.unparse`, so it requires **Python 3.9 or newer**;
+`match` support requires Python 3.10 or newer. It supports ordinary synchronous
+Python 3 code:
 
 - modules, functions, nested functions, classes, and methods;
 - `if` / `elif` / `else`, including single-line suites;
@@ -239,6 +246,9 @@ runner. Detected static limitations are listed in
 - **Instrumentation internals**: two randomly named globals are injected into
   the module to collect counters. Do not depend on their names or mutate them
   from user code.
+- **Source introspection**: `__file__`, `inspect.getsource`, traceback line
+  numbers, and similar APIs observe the instrumented temporary copy rather than
+  the original source.
 
 ## Isolation and temporary copies
 

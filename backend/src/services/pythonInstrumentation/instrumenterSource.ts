@@ -125,7 +125,16 @@ class Instrumenter:
             statement,
         )
 
-    def new_block(self, kind, owner, statements, parent_block, is_async, source_override):
+    def new_block(
+        self,
+        kind,
+        owner,
+        statements,
+        parent_block,
+        suite_field,
+        is_async,
+        source_override,
+    ):
         if len(self.blocks) >= self.max_blocks:
             raise InstrumentationLimitExceeded(
                 "the program exceeds the %d block instrumentation limit" % self.max_blocks
@@ -161,6 +170,8 @@ class Instrumenter:
             "blockId": block_id,
             "parentBlockId": parent_id,
             "kind": kind,
+            "nodeType": type(owner).__name__,
+            "suiteField": suite_field,
             "label": block_label(kind, owner),
             "depth": depth,
             "isAsync": bool(is_async),
@@ -191,6 +202,7 @@ class Instrumenter:
         kind,
         owner,
         parent_block,
+        suite_field="body",
         is_async=False,
         source_override=None,
     ):
@@ -199,6 +211,7 @@ class Instrumenter:
             owner,
             statements,
             parent_block,
+            suite_field,
             is_async,
             source_override,
         )
@@ -218,6 +231,7 @@ class Instrumenter:
         kind,
         owner,
         parent_block,
+        suite_field="orelse",
         is_async=False,
     ):
         if not statements:
@@ -228,6 +242,7 @@ class Instrumenter:
             kind,
             owner,
             parent_block,
+            suite_field,
             is_async,
         )
 
@@ -325,6 +340,7 @@ class Instrumenter:
                 "finally",
                 statement,
                 parent_block,
+                suite_field="finalbody",
             )
         elif MATCH_NODE is not None and isinstance(statement, MATCH_NODE):
             for case in statement.cases:
@@ -412,7 +428,7 @@ def main():
     }
 
     try:
-        with open(payload["codePath"], "r", encoding="utf-8") as handle:
+        with open(payload["codePath"], "r", encoding="utf-8", newline="") as handle:
             source = handle.read()
 
         token = os.urandom(8).hex()

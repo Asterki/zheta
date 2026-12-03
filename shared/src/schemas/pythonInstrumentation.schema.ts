@@ -33,6 +33,10 @@ export const pythonBlockKindSchema = z.enum([
 
 export type PythonBlockKind = z.infer<typeof pythonBlockKindSchema>;
 
+export const pythonBlockSuiteFieldSchema = z.enum(["body", "orelse", "finalbody"]);
+
+export type PythonBlockSuiteField = z.infer<typeof pythonBlockSuiteFieldSchema>;
+
 /**
  * Python AST coordinates use 1-based lines and 0-based columns. Ranges always
  * point at the original submitted source, never at the instrumented copy.
@@ -50,6 +54,8 @@ export const pythonBlockSchema = z.object({
   blockId: z.string().min(1).max(160),
   parentBlockId: z.string().min(1).max(160).nullable(),
   kind: pythonBlockKindSchema,
+  nodeType: z.string().min(1).max(80),
+  suiteField: pythonBlockSuiteFieldSchema,
   label: z.string().min(1).max(200),
   depth: z.number().int().nonnegative(),
   isAsync: z.boolean(),
