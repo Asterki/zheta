@@ -33,6 +33,9 @@ RUN npm pkg delete dependencies."@zheta/shared" \
 
 COPY --from=build /app/backend/dist ./dist
 
+# Benchmark experiments persist append-only JSON documents under this path.
+RUN mkdir -p /app/data/benchmarks && chown -R node:node /app/data
+
 USER node
 EXPOSE 3000
 
