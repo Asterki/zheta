@@ -15,7 +15,8 @@ import {
   type InstrumentationCaseExecutionInput,
 } from "./types";
 
-const MAX_RESULT_BYTES = 1_048_576;
+// Instrumentation results also carry the block map and per-line counters.
+const MAX_RESULT_BYTES = 4_194_304;
 
 type CaseBase = Pick<
   PythonRunCaseResult,
