@@ -137,7 +137,9 @@ pair:
 | `distinctInputCount` | Number of unique `inputHash` values in the group. |
 
 The response also includes `sizes` (successfully collected sizes) and
-`status: "completed" | "truncated"`.
+`status: "completed" | "truncated"`. `truncated` means at least one stored run
+was interrupted; it does not invalidate samples collected before or after that
+interruption.
 
 ## Environment metadata
 
@@ -281,9 +283,11 @@ of being silently discarded.
 ```
 
 M03 should key series by `familyId` and `size`, use `aggregates[].medianNs` for
-growth curves, and keep `samples[]` for dispersion or re-aggregation. `truncations`
-marks sizes that were attempted but not measured; do not interpolate them as data
-points.
+growth curves, and keep `samples[]` for dispersion or re-aggregation.
+`truncations` records an interrupted attempt that produced no complete sample
+set. If a later run measured the same family and size, use the samples for that
+point; the truncation remains as history. Do not interpolate a size that has
+neither samples nor an aggregate.
 
 ## Inference exclusion
 
