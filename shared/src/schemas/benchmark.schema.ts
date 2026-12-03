@@ -79,6 +79,19 @@ export const benchmarkSizesSchema = z
     "Expected strictly increasing sizes",
   );
 
+/**
+ * Collected sizes can grow across multiple runs of the same experiment. The
+ * request still limits one run to a small ladder.
+ */
+export const benchmarkCollectedSizesSchema = z
+  .array(z.number().int().min(1).max(10_000_000))
+  .max(128)
+  .refine(
+    (sizes) =>
+      sizes.every((size, index) => index === 0 || size > (sizes[index - 1] ?? Number.MAX_SAFE_INTEGER)),
+    "Expected strictly increasing sizes",
+  );
+
 export const benchmarkRequestSchema = z.object({
   experimentId: benchmarkIdentifierSchema,
   problemId: benchmarkIdentifierSchema,
@@ -217,7 +230,7 @@ export const benchmarkDataSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   config: benchmarkConfigSchema,
-  sizes: benchmarkSizesSchema,
+  sizes: benchmarkCollectedSizesSchema,
   limits: benchmarkEffectiveLimitsSchema,
   environment: benchmarkEnvironmentSchema,
   status: benchmarkStatusSchema,
