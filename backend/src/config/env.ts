@@ -33,6 +33,13 @@ const envSchema = z.object({
     .min(100)
     .max(180_000)
     .default(60_000),
+  PYTHON_PROFILING_MAX_BLOCKS: z.coerce.number().int().min(1).max(20_000).default(2_000),
+  PYTHON_PROFILING_MAX_TOTAL_MS: z.coerce
+    .number()
+    .int()
+    .min(100)
+    .max(240_000)
+    .default(90_000),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
