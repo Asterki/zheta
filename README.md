@@ -154,3 +154,20 @@ curl http://localhost:3000/api/python-profilings \
   -H "Content-Type: application/json" \
   -d '{"code":"def triangular(n):\n    total = 0\n    for i in range(n):\n        for j in range(i):\n            total += 1\n    return total\n","functionName":"triangular","tests":[{"args":[5],"expectedOutput":10}]}'
 ```
+
+### Experimental Python growth benchmarks
+
+`POST /api/python-benchmarks` runs an uninstrumented function over increasing
+input sizes with repeated samples, deterministic generators, and explicit
+distinct/repeated input families. Input generation and copies happen outside the
+timed region, and earlier samples survive when a larger size is interrupted. The
+store is append-only and is exported for `M03` with
+`GET /api/python-benchmarks/:experimentId/export`. Benchmark runs acquire an
+exclusive inference gate so AI requests cannot overlap a measurement. See
+[docs/pythonBenchmark.md](docs/pythonBenchmark.md).
+
+```bash
+curl http://localhost:3000/api/python-benchmarks \
+  -H "Content-Type: application/json" \
+  -d '{"experimentId":"growth-sum","problemId":"sum-list","code":"def total(values):\n    return sum(values)\n","functionName":"total","generator":{"kind":"random-integers"},"seed":7,"sizes":[1000,2000,4000],"families":[{"id":"distinct","kind":"distinct"},{"id":"repeated","kind":"repeated"}],"repetitions":5,"warmupRepetitions":1}'
+```
