@@ -1,5 +1,6 @@
 /* Lista de estados terminales, textos en español para cada estado y colores de cada tipo de procedencia. */
 
+import type { ProvenanceType } from '../types/analysis';
 import type {
   JobStatus,
   StageName,
@@ -63,4 +64,19 @@ export const TEST_CASE_STATUS_LABELS: Record<
   TIMEOUT: 'Timeout',
   EXCEPCION: 'Excepción',
   DESCONOCIDO: 'No compatible',
+};
+
+// SUPUESTO PROVISIONAL: las categorías de procedencia las define E03/B01.
+export const PROVENANCE_LABELS: Record<ProvenanceType, string> = {
+  DERIVADO: 'Derivado',
+  OBSERVADO: 'Observado',
+  ESTIMADO: 'Estimado',
+  SUGERIDO_IA: 'Sugerido por IA',
+};
+
+export const PROVENANCE_DESCRIPTIONS: Record<ProvenanceType, string> = {
+  DERIVADO: 'Obtenido a partir del modelo matemático del código.',
+  OBSERVADO: 'Medido directamente durante la ejecución.',
+  ESTIMADO: 'Aproximado a partir de los datos disponibles.',
+  SUGERIDO_IA: 'Propuesto por la IA; no es una conclusión matemática.',
 };

@@ -2,15 +2,18 @@
  el ciclo de repetición vive en el hook.*/
 
 import {
+  MOCK_BLOCK_ANALYSIS_BY_PROBLEM,
   MOCK_DEFAULT_JOB_RESULT,
   MOCK_JOB_RESULTS_BY_PROBLEM,
   type MockJobResult,
 } from './mockData';
+import type { BlockAnalysisResponse } from '../types/analysis';
 import type { JobStatusResponse, StageState } from '../types/job';
 
 // SUPUESTO PROVISIONAL: mientras B01 no exista, la consulta se simula con tiempos
 // y resultados locales. Cuando llegue el contrato real se reemplaza por requestJson.
 const MOCK_STATUS_DELAY_MS = 280;
+const MOCK_BLOCKS_DELAY_MS = 350;
 const MOCK_QUEUED_MS = 600;
 const MOCK_TESTS_MS = 1300;
 const MOCK_PROFILING_MS = 2000;
@@ -113,5 +116,35 @@ export async function getJobStatus(jobId: string): Promise<JobStatusResponse> {
     status: result.status,
     stages: buildStages(result, 'FINAL'),
     tests: result.tests,
+  };
+}
+
+export async function getBlockAnalysis(
+  jobId: string
+): Promise<BlockAnalysisResponse> {
+  await delay(MOCK_BLOCKS_DELAY_MS);
+
+  const context = mockJobs.get(jobId);
+
+  if (!context || Date.now() - context.startedAt < MOCK_PROFILING_MS) {
+    return { jobId, blocks: [] };
+  }
+
+  const result = MOCK_JOB_RESULTS_BY_PROBLEM[context.problemId];
+
+  if (
+    !result ||
+    result.status === 'ERROR' ||
+    result.status === 'TIMEOUT' ||
+    result.status === 'DESCONOCIDO'
+  ) {
+    return { jobId, blocks: [] };
+  }
+
+  const blocks = MOCK_BLOCK_ANALYSIS_BY_PROBLEM[context.problemId] ?? [];
+
+  return {
+    jobId,
+    blocks: blocks.map((block) => ({ ...block })),
   };
 }

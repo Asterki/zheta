@@ -2,6 +2,7 @@
 desconocido). Con la variable VITE_USE_MOCKS, los servicios devuelven estos datos o llaman al backend real 
 sin que los componentes se enteren.*/
 
+import type { CodeBlockAnalysis } from '../types/analysis';
 import type { JobStatus, StageState, TestCaseResult, TestSummary } from '../types/job';
 import type { Problem, SubmitResponse } from '../types/problem';
 
@@ -253,4 +254,125 @@ export const MOCK_DEFAULT_JOB_RESULT: MockJobResult = {
     { name: 'PROFILING', status: 'OMITIDA' },
     { name: 'MODELADO', status: 'OMITIDA' },
   ],
+};
+
+// SUPUESTO PROVISIONAL: bloques, métricas y derivaciones simuladas para F03.
+// La estructura real depende de B01/E02/E03.
+const MOCK_SUMA_BLOCKS: CodeBlockAnalysis[] = [
+  {
+    blockId: 'bloque-solve',
+    label: 'solve (líneas 1 a 6)',
+    startLine: 1,
+    endLine: 6,
+    iterations: { value: 10000, unit: 'ops', provenance: 'OBSERVADO' },
+    inclusiveTime: { value: 2, unit: 'ms', provenance: 'OBSERVADO' },
+    exclusiveTime: { value: 0.1, unit: 'ms', provenance: 'ESTIMADO' },
+    memoryPeak: { value: 0.4, unit: 'MiB', provenance: 'OBSERVADO' },
+    isCompatible: true,
+    derivation: {
+      expressionLatex: 'T(n) = c_1 \\cdot n + c_2',
+      simplifiedLatex: 'T(n) = \\Theta(n)',
+      asymptoticClass: 'Θ(n)',
+      assumptions: [
+        'Cada iteración del recorrido tiene costo constante.',
+        'El arreglo de entrada cabe en memoria.',
+      ],
+      limitations: [
+        'No modela el costo de operar con enteros de tamaño arbitrario.',
+      ],
+      provenance: 'DERIVADO',
+    },
+  },
+  {
+    blockId: 'bloque-for',
+    label: 'for (líneas 3 a 5)',
+    startLine: 3,
+    endLine: 5,
+    iterations: { value: 10000, unit: 'ops', provenance: 'OBSERVADO' },
+    inclusiveTime: { value: 1.8, unit: 'ms', provenance: 'OBSERVADO' },
+    exclusiveTime: { value: 0.9, unit: 'ms', provenance: 'ESTIMADO' },
+    isCompatible: true,
+    derivation: {
+      expressionLatex: 'T(n) = c_1 \\cdot n + c_2',
+      simplifiedLatex: 'T(n) = \\Theta(n)',
+      asymptoticClass: 'Θ(n)',
+      assumptions: [
+        'Cada iteración del recorrido tiene costo constante.',
+        'El tamaño de la entrada se representa con n.',
+      ],
+      limitations: [
+        'No incluye el costo de la creación inicial de la lista.',
+      ],
+      provenance: 'DERIVADO',
+    },
+  },
+  {
+    blockId: 'bloque-if',
+    label: 'if (líneas 4 a 5)',
+    startLine: 4,
+    endLine: 5,
+    iterations: { value: 5000, unit: 'ops', provenance: 'ESTIMADO' },
+    inclusiveTime: { value: 0.9, unit: 'ms', provenance: 'OBSERVADO' },
+    exclusiveTime: { value: 0.4, unit: 'ms', provenance: 'ESTIMADO' },
+    isCompatible: true,
+    derivation: {
+      expressionLatex: 'T(n) = c_2 \\cdot \\frac{n}{2}',
+      simplifiedLatex: 'T(n) = \\Theta(n)',
+      asymptoticClass: 'Θ(n)',
+      assumptions: [
+        'La mitad de los elementos cumplen la condición del if.',
+      ],
+      limitations: [
+        'El supuesto de distribución uniforme puede no cumplirse.',
+      ],
+      provenance: 'DERIVADO',
+    },
+  },
+  {
+    blockId: 'bloque-return',
+    label: 'return (línea 6)',
+    startLine: 6,
+    endLine: 6,
+    iterations: { value: 1, unit: 'ops', provenance: 'OBSERVADO' },
+    inclusiveTime: { value: 0.02, unit: 'ms', provenance: 'OBSERVADO' },
+    exclusiveTime: { value: 0.02, unit: 'ms', provenance: 'OBSERVADO' },
+    isCompatible: true,
+    derivation: {
+      expressionLatex: 'T(n) = c_3',
+      simplifiedLatex: 'T(n) = \\Theta(1)',
+      asymptoticClass: 'Θ(1)',
+      assumptions: ['El retorno tiene costo constante.'],
+      limitations: ['No considera el costo de conversión de tipos.'],
+      provenance: 'DERIVADO',
+    },
+  },
+];
+
+const MOCK_BUSQUEDA_BLOCKS_INCOMPLETE: CodeBlockAnalysis[] = [
+  {
+    blockId: 'bloque-while',
+    label: 'while (líneas 4 a 11)',
+    startLine: 4,
+    endLine: 11,
+    isCompatible: false,
+    incompatibilityReason:
+      'El profiling no se completó; no hay métricas observadas ni derivación para este bloque.',
+  },
+  {
+    blockId: 'bloque-if',
+    label: 'if / elif / else (líneas 6 a 11)',
+    startLine: 6,
+    endLine: 11,
+    isCompatible: false,
+    incompatibilityReason:
+      'El modelado se omitió porque depende del resultado del profiling.',
+  },
+];
+
+export const MOCK_BLOCK_ANALYSIS_BY_PROBLEM: Record<
+  string,
+  CodeBlockAnalysis[]
+> = {
+  'prob-suma-pares': MOCK_SUMA_BLOCKS,
+  'prob-busqueda-binaria': MOCK_BUSQUEDA_BLOCKS_INCOMPLETE,
 };
