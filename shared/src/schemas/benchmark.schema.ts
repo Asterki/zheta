@@ -116,6 +116,11 @@ export const benchmarkRequestSchema = z.object({
 });
 
 export const benchmarkConfigSchema = z.object({
+  functionName: z
+    .string()
+    .min(1)
+    .max(128)
+    .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, "Expected a valid Python identifier"),
   generator: benchmarkGeneratorSchema,
   seed: z.number().int().nonnegative(),
   families: benchmarkFamiliesSchema,

@@ -17,6 +17,7 @@ import { buildBenchmarkAggregates } from "./aggregates";
 import { resolveBenchmarkLimits } from "./limits";
 
 export const toConfig = (request: BenchmarkRequest): BenchmarkConfig => ({
+  functionName: request.functionName,
   generator: request.generator,
   seed: request.seed,
   families: request.families,
