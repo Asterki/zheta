@@ -33,9 +33,7 @@ export const createDeadlineResult = (
   durationMs: 0,
 });
 
-export const createProtocolError = (
-  outcome: ProcessOutcome,
-): PythonRunCaseResult["error"] => {
+export const createProtocolError = (outcome: ProcessOutcome): PythonRunCaseError => {
   const detail = outcome.stderr.trim().slice(0, MAX_PROTOCOL_DETAIL_CHARS);
   const suffix = detail.length > 0 ? `: ${detail}` : "";
 
