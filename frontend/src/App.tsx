@@ -3,7 +3,9 @@ import { Alert, Spin, Typography } from 'antd';
 import { TopBar } from './components/TopBar';
 import { ProblemStatement } from './components/ProblemStatement';
 import { CodeEditorPanel } from './components/CodeEditorPanel';
+import { JobStatusPanel } from './components/JobStatusPanel';
 import useDraft from './hooks/useDraft';
+import useJobPolling from './hooks/useJobPolling';
 import { listProblems } from './services/problemService';
 import type { Problem, ValidationErrorDetail } from './types/problem';
 import './App.css';
@@ -69,6 +71,14 @@ export const App: React.FC = () => {
     selectedProblem?.starterCode ?? ''
   );
 
+  const {
+    job,
+    isLoading: isLoadingJob,
+    error: jobError,
+    isPolling: isJobPolling,
+    refresh: refreshJob,
+  } = useJobPolling(jobId);
+
   const handleSelectProblem = (id: string) => {
     setSelectedProblemId(id);
     setValidationErrors([]);
@@ -113,7 +123,7 @@ export const App: React.FC = () => {
           <Alert
             type="error"
             showIcon
-            message="No se pudo enviar la solución"
+            title="No se pudo enviar la solución"
             description={submitError}
             closable
             onClose={() => setSubmitError(null)}
@@ -132,7 +142,7 @@ export const App: React.FC = () => {
           <Alert
             type="error"
             showIcon
-            message="Error al cargar problemas"
+            title="Error al cargar problemas"
             description={problemsError}
           />
         </div>
@@ -155,36 +165,14 @@ export const App: React.FC = () => {
             </section>
 
             <aside className="zheta-app__col zheta-app__col--right">
-              <div className="job-summary">
-                <h2 className="job-summary__title">Estado del trabajo</h2>
-
-                {jobId ? (
-                  <>
-                    <div className="job-summary__status">
-                      <span className="job-summary__dot" aria-hidden="true" />
-                      Enviado
-                    </div>
-                    <div className="job-summary__job-id">
-                      <Text
-                        code
-                        copyable={{
-                          text: jobId,
-                          tooltips: ['Copiar jobId', 'Copiado'],
-                        }}
-                      >
-                        {jobId}
-                      </Text>
-                    </div>
-                    <p className="job-summary__hint">
-                      El detalle de pruebas y etapas aparecerá aquí.
-                    </p>
-                  </>
-                ) : (
-                  <p className="job-summary__hint">
-                    Envía una solución para generar un trabajo de análisis.
-                  </p>
-                )}
-              </div>
+              <JobStatusPanel
+                jobId={jobId}
+                job={job}
+                isLoading={isLoadingJob}
+                error={jobError}
+                isPolling={isJobPolling}
+                onRefresh={refreshJob}
+              />
             </aside>
           </div>
 
