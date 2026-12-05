@@ -4,7 +4,8 @@ name: zheta
 # The app is bound to localhost only and Nginx proxies zheta.asterki.xyz to it.
 #
 # Optional profiles:
-#   --profile edge     run Caddy instead of the host proxy (dedicated server)
+#   --profile tunnel   run cloudflared in this stack (public hostname -> app:3000)
+#   --profile edge     run Caddy instead of a tunnel or host proxy
 #   --profile ai       run LiteLLM
 #   --profile sandbox  run Piston and its bootstrap
 
@@ -41,6 +42,20 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run", "--token", "${CLOUDFLARE_TUNNEL_TOKEN}"]
+    depends_on:
+      app:
+        condition: service_healthy
     logging:
       driver: json-file
       options:

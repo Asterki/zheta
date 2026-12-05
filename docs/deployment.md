@@ -75,22 +75,39 @@ docker compose -f docker-compose.prod.yml --env-file .env ps
 
 The app listens on `127.0.0.1:8080` by default. It is not exposed publicly.
 
-## 3. Point the domain
+## 3. Expose the domain
 
-Create a DNS record at Cloudflare:
+### Cloudflare Tunnel (recommended here)
+
+Create a tunnel in the Cloudflare dashboard for `zheta.asterki.xyz` and add a
+public hostname:
 
 ```text
-Type: A or CNAME
-Name: zheta
-Target: <server public IP or hostname>
-Proxy status: Proxied
+Subdomain: zheta
+Domain: asterki.xyz
+Service: http://app:3000
 ```
 
-The origin should listen on port 80/443 through Nginx or Caddy.
+Put the tunnel token in `.env`:
 
-## 4. Edge proxy
+```env
+CLOUDFLARE_TUNNEL_TOKEN=...
+```
 
-### Existing Nginx server (recommended for this server)
+Start the app and the tunnel together:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env --profile tunnel up -d
+```
+
+Because `cloudflared` runs in the same Compose network, `http://app:3000` is
+reachable directly. If the tunnel already runs on the host instead, point it at
+`http://127.0.0.1:8080` and start only the `app` service.
+
+Cloudflare handles TLS and the DNS record for the tunnel. No host ports 80/443
+are required.
+
+### Existing Nginx server
 
 ```bash
 sudo cp deploy/nginx/zheta.asterki.xyz.conf /etc/nginx/sites-available/zheta.asterki.xyz
