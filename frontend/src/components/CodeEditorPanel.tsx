@@ -154,7 +154,9 @@ export const CodeEditorPanel: React.FC<CodeEditorPanelProps> = ({
   return (
     <section className="code-editor-panel" aria-label="Editor de código">
       <div className="code-editor-panel__header">
-        <span className="code-editor-panel__filename">solution.py</span>
+        <span className="code-editor-panel__filename">
+          {problem.isFreeForm ? 'libre.py' : 'solution.py'}
+        </span>
 
         <div className="code-editor-panel__draft-actions">
           {canRestoreDraft ? (

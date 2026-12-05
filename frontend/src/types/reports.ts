@@ -2,7 +2,7 @@
 familia elegida, error de ajuste (R²), variabilidad, un indicador de ajuste inconcluso y las sugerencias de 
 la IA.*/
 
-import type { MemoryUnit, ProvenanceType, TimeUnit } from './analysis';
+import type { InputDimension, MemoryUnit, ProvenanceType, TimeUnit } from './analysis';
 
 export interface GrowthDataPoint {
   // SUPUESTO PROVISIONAL: puntos pendientes de B01/E04.
@@ -42,7 +42,11 @@ export interface GrowthReportResponse {
   // SUPUESTO PROVISIONAL: reporte consolidado pendiente de B01/E04/M03.
   jobId: string;
   inputFamily: string;
+  inputDimensions?: InputDimension[];
   selectedComplexityFamily: string | null;
+  timeComplexity?: { best: string; average?: string; worst: string };
+  spaceComplexity?: string;
+  dominantOperation?: string;
   isFitInconclusive: boolean;
   inconclusiveReason?: string;
   fitErrorMetric?: { name: string; value: number }; // Ejemplo: R² o RMSE

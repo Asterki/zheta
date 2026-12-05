@@ -47,6 +47,12 @@ function ReportSummaryView({
 }): React.ReactElement {
   const timeVariability = getMaxVariability(report.dataPoints, 'TIEMPO');
   const memoryVariability = getMaxVariability(report.dataPoints, 'MEMORIA');
+  const inputModel = report.inputDimensions
+    ?.map((input) => `${input.symbol}: ${input.representation}`)
+    .join(' · ');
+  const timeComplexity = report.timeComplexity
+    ? `Mejor ${report.timeComplexity.best} · Peor ${report.timeComplexity.worst}`
+    : report.selectedComplexityFamily;
 
   const columns: TableProps<GrowthDataPoint>['columns'] = [
     {
@@ -105,12 +111,28 @@ function ReportSummaryView({
           <span className="report-summary__label">Familia de entrada</span>
           <strong>{report.inputFamily}</strong>
         </div>
+        {inputModel && (
+          <div className="report-summary__card">
+            <span className="report-summary__label">Modelo de entrada</span>
+            <strong>{inputModel}</strong>
+          </div>
+        )}
         <div className="report-summary__card">
-          <span className="report-summary__label">Complejidad elegida</span>
-          <strong>
-            {report.selectedComplexityFamily ?? 'Sin familia concluyente'}
-          </strong>
+          <span className="report-summary__label">Complejidad temporal</span>
+          <strong>{timeComplexity ?? 'Sin familia concluyente'}</strong>
         </div>
+        {report.spaceComplexity && (
+          <div className="report-summary__card">
+            <span className="report-summary__label">Complejidad espacial</span>
+            <strong>{report.spaceComplexity}</strong>
+          </div>
+        )}
+        {report.dominantOperation && (
+          <div className="report-summary__card">
+            <span className="report-summary__label">Operación dominante</span>
+            <strong>{report.dominantOperation}</strong>
+          </div>
+        )}
         <div className="report-summary__card">
           <span className="report-summary__label">Error de ajuste</span>
           <strong>

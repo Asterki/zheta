@@ -1,0 +1,123 @@
+name: zheta
+
+# Production stack for a server that already runs Nginx or another edge proxy.
+# The app is bound to localhost only and Nginx proxies zheta.asterki.xyz to it.
+#
+# Optional profiles:
+#   --profile edge     run Caddy instead of the host proxy (dedicated server)
+#   --profile ai       run LiteLLM
+#   --profile sandbox  run Piston and its bootstrap
+
+services:
+  app:
+    image: ${ZHETA_IMAGE:-ghcr.io/asterki/zheta}:${ZHETA_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    pull_policy: always
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      FRONTEND_DIR: /app/public
+      CORS_ORIGIN: ${CORS_ORIGIN:-https://zheta.asterki.xyz}
+      LITELLM_URL: ${LITELLM_URL:-http://litellm:4000}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+      PISTON_URL: ${PISTON_URL:-http://piston:2000}
+      BENCHMARK_DATA_DIR: ${BENCHMARK_DATA_DIR:-/app/data/benchmarks}
+    ports:
+      - "127.0.0.1:${ZHETA_APP_PORT:-8080}:3000"
+    volumes:
+      - zheta_benchmarks:/app/data/benchmarks
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  edge:
+    profiles: ["edge"]
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-zheta.asterki.xyz}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - zheta_caddy_data:/data
+      - zheta_caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  litellm:
+    profiles: ["ai"]
+    image: docker.litellm.ai/berriai/litellm:latest
+    restart: unless-stopped
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    env_file:
+      - .env
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY}
+    volumes:
+      - ./litellm/config.yaml:/app/config.yaml:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  piston:
+    profiles: ["sandbox"]
+    image: ghcr.io/engineer-man/piston:latest
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - zheta_piston_packages:/piston/packages
+    tmpfs:
+      - /tmp:exec
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  piston-bootstrap:
+    profiles: ["sandbox"]
+    image: curlimages/curl:8.12.1
+    restart: "no"
+    depends_on:
+      piston:
+        condition: service_started
+    environment:
+      PISTON_URL: http://piston:2000
+      PISTON_PACKAGES: "${PISTON_PACKAGES:-python node typescript}"
+    volumes:
+      - ./docker/piston:/scripts:ro
+    entrypoint: ["/bin/sh", "/scripts/bootstrap.sh"]
+
+volumes:
+  zheta_benchmarks:
+  zheta_piston_packages:
+  zheta_caddy_data:
+  zheta_caddy_config:

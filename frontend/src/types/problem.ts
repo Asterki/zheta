@@ -8,6 +8,8 @@ export interface ProblemExample {
   explanation?: string;
 }
 
+export type ProblemDifficulty = 'Fácil' | 'Media' | 'Difícil';
+
 export interface Problem {
   id: string;
   title: string;
@@ -16,6 +18,9 @@ export interface Problem {
   starterCode: string;
   restrictions: string[];
   examples: ProblemExample[];
+  category?: string;
+  difficulty?: ProblemDifficulty;
+  isFreeForm?: boolean;
 }
 
 export interface SubmitRequest {

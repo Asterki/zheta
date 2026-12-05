@@ -1,9 +1,7 @@
 /* Lista los problemas y envía la solución (submitSolution). Devuelve el jobId o los errores de validación.*/
 
-import {
-  MOCK_PROBLEMS,
-  MOCK_SUBMIT_VALIDATION_ERROR,
-} from './mockData';
+import { FREE_FORM_PROBLEM_ID, PROBLEM_LIBRARY } from '../data/problemLibrary';
+import { MOCK_SUBMIT_VALIDATION_ERROR } from './mockData';
 import { registerMockJob } from './jobService';
 import type { Problem, SubmitRequest, SubmitResponse } from '../types/problem';
 
@@ -19,7 +17,7 @@ function delay(milliseconds: number): Promise<void> {
 
 export async function listProblems(): Promise<Problem[]> {
   await delay(MOCK_LIST_DELAY_MS);
-  return [...MOCK_PROBLEMS];
+  return [...PROBLEM_LIBRARY];
 }
 
 export async function submitSolution(
@@ -27,11 +25,12 @@ export async function submitSolution(
 ): Promise<SubmitResponse> {
   await delay(MOCK_SUBMIT_DELAY_MS);
 
-  // SUPUESTO PROVISIONAL: validación simulada para poder probar el flujo de
-  // errores de F01. La validación real llegará con B01.
+  // Free-form code has no exercise signature to enforce. Exercise submissions
+  // keep the provisional `solve` check until B01 provides real validation.
+  const isFreeForm = request.problemId === FREE_FORM_PROBLEM_ID;
   const hasExpectedSignature = /^\s*def\s+solve\s*\(/m.test(request.code);
 
-  if (!hasExpectedSignature) {
+  if (!isFreeForm && !hasExpectedSignature) {
     return MOCK_SUBMIT_VALIDATION_ERROR;
   }
 

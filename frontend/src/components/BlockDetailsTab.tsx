@@ -121,10 +121,11 @@ export const BlockDetailsTab: React.FC<BlockDetailsTabProps> = ({
 
   const selectedBlock = activeBlock ?? blocks[0];
   const derivation = selectedBlock.derivation;
+  const complexity = selectedBlock.complexity;
   const metrics: MetricDefinition[] = [
     {
       key: 'iterations',
-      label: 'Iteraciones',
+      label: 'Operaciones',
       metric: selectedBlock.iterations,
     },
     {
@@ -166,6 +167,9 @@ export const BlockDetailsTab: React.FC<BlockDetailsTabProps> = ({
               aria-label={`${block.label}, ${formatLineRange(block.startLine, block.endLine)}`}
             >
               <span className="block-details__block-label">{block.label}</span>
+              <span className="block-details__block-line">
+                {formatLineRange(block.startLine, block.endLine)}
+              </span>
               {!block.isCompatible && (
                 <span className="block-details__block-warning">Sin datos</span>
               )}
@@ -180,6 +184,9 @@ export const BlockDetailsTab: React.FC<BlockDetailsTabProps> = ({
             Bloque seleccionado:{' '}
             <span>{selectedBlock.label}</span>
           </h3>
+          <p className="block-details__line-range">
+            {formatLineRange(selectedBlock.startLine, selectedBlock.endLine)}
+          </p>
 
           {!selectedBlock.isCompatible ? (
             <Alert
@@ -222,6 +229,58 @@ export const BlockDetailsTab: React.FC<BlockDetailsTabProps> = ({
                 El tiempo inclusivo y el exclusivo se muestran por separado; no
                 se suman.
               </p>
+
+              {selectedBlock.source && (
+                <div className="block-details__source">
+                  <span className="block-details__subheading">Código del bloque</span>
+                  <pre>
+                    <code>{selectedBlock.source}</code>
+                  </pre>
+                </div>
+              )}
+
+              {complexity && (
+                <div className="block-complexity">
+                  <span className="block-details__subheading">Complejidad del bloque</span>
+                  <div className="block-complexity__grid">
+                    <div className="block-complexity__item">
+                      <span>Mejor caso</span>
+                      <strong>{complexity.timeBest}</strong>
+                    </div>
+                    <div className="block-complexity__item">
+                      <span>Peor caso</span>
+                      <strong>{complexity.timeWorst}</strong>
+                    </div>
+                    {complexity.timeAverage && (
+                      <div className="block-complexity__item">
+                        <span>Caso promedio</span>
+                        <strong>{complexity.timeAverage}</strong>
+                      </div>
+                    )}
+                    <div className="block-complexity__item">
+                      <span>Espacio</span>
+                      <strong>{complexity.space}</strong>
+                    </div>
+                  </div>
+
+                  <p className="block-complexity__operation">
+                    Operación dominante: <strong>{complexity.dominantOperation}</strong>
+                  </p>
+
+                  <div className="block-complexity__inputs">
+                    <span className="block-details__subheading">Entradas consideradas</span>
+                    <ul>
+                      {complexity.inputs.map((input) => (
+                        <li key={input.symbol}>
+                          <code>{input.symbol}</code>
+                          <span>{input.description}</span>
+                          <em>{input.representation}</em>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </section>

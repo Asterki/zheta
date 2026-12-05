@@ -18,6 +18,8 @@ npm install
 npm run dev:backend
 npm run dev:frontend
 npm run typecheck
+npm test
+npm run test:coverage
 npm run build
 npm run docker:build
 npm run docker:up
@@ -45,6 +47,7 @@ backend/src/
   controllers/    # HTTP layer
   services/       # business logic
   routes/         # Express route wiring
+  mcp/            # MCP server and tool registration
   middleware/     # cross-cutting request/error handling
   utils/          # small reusable helpers
   types/          # backend-only types
@@ -57,7 +60,8 @@ shared/src/
 
 frontend/src/     # React application
 
-docker/           # Dockerfiles, nginx config, Piston bootstrap
+docker/           # single-app Dockerfile and Piston bootstrap
+docs/             # development, testing, and domain documentation
 litellm/          # editable LiteLLM proxy config
 docker-compose.yml
 ```
@@ -74,6 +78,13 @@ route (validation middleware) -> controller -> service -> (other services / data
 - Middleware handles cross-cutting concerns and forwards errors.
 - `config/env.ts` validates environment variables at startup.
 - Cross-boundary types and schemas belong in `shared`, not in `backend/src/types`.
+- MCP tools reuse the same services and shared Zod shapes as the HTTP routes. Do not duplicate validation or response envelopes in `backend/src/mcp/`.
+
+## MCP
+
+- `backend/src/mcp/server.ts` registers tools; `backend/src/routes/mcpRoutes.ts` wires the `/mcp` endpoint.
+- The endpoint is stateless Streamable HTTP and accepts `POST` only. Do not add in-memory session state without updating the transport and tests.
+- Add a tool only when it maps to an existing service or a clearly scoped new one; keep tool descriptions short and input schemas inferred from `@shared`.
 
 ## Domain folder rule
 
@@ -198,14 +209,16 @@ custom(status, data)   // custom status value
 
 ## Docker and integrations
 
-- `docker-compose.yml` is the source of truth for the local integrated stack.
+- `docker-compose.yml` is the source of truth for the local integrated stack. `docker-compose.prod.yml` is the production stack (app bound to localhost, optional edge/AI/sandbox profiles).
+- `.github/workflows/publish-image.yml` publishes `ghcr.io/asterki/zheta` on pushes to `main` and tags.
 - Docker builds use the repository root as context because they need the npm workspace and `shared`.
-- Backend image: `docker/backend.Dockerfile`, multi-stage, built with `tsup`, production dependencies installed with `npm install --omit=dev` in the runtime stage.
-- Frontend image: `docker/frontend.Dockerfile`, built with Vite and served by Nginx.
-- Nginx proxies `/api/*` to the backend service; keep that route when changing frontend hosting.
-- Images are tagged `zheta-backend:latest` and `zheta-frontend:latest`. Export them with `npm run docker:export`; output goes to `dist/images/`.
+- Application image: `docker/app.Dockerfile`, multi-stage. It builds the backend with `tsup` and the frontend with Vite, then runs one Express process that serves the SPA, `/api/*`, and `/mcp` on port 3000.
+- Production dependencies are installed with `npm install --omit=dev` in the runtime stage. `FRONTEND_DIR` points to the copied SPA (`/app/public`).
+- The image is tagged `zheta-app:latest`. Export it with `npm run docker:export`; output goes to `dist/images/zheta-app.tar.gz`.
+- LiteLLM and Piston remain separate services because they need their own processes, images, and volumes.
 - Compose ports and provider keys come from the root `.env`. Keep `.env.example` updated.
 - `litellm/config.yaml` is the editable model registry. Add models under `model_list`; never commit provider keys there. Use `os.environ/VAR` references and pass values through compose.
+- The OpenCode Go gateway entry uses `OPENCODE_API_KEY` and exposes `deepseek-v4.1-flash`. Keep it configured through the environment, never inline.
 - LiteLLM is exposed at `http://localhost:4000` and uses the OpenAI-compatible `/v1` API. Do not hardcode a different gateway URL in the backend; use `LITELLM_URL`.
 - Piston runs privileged because it sandboxes code with namespaces and cgroups. Do not remove `privileged: true` without replacing its isolation mechanism.
 - Piston packages are installed into the `piston_packages` volume. Extend `PISTON_PACKAGES` in `.env` instead of installing packages manually inside the container.
@@ -217,7 +230,8 @@ custom(status, data)   // custom status value
 - Backend modules use named exports. Do not add default exports unless a tool requires one.
 - Keep one responsibility per file. Split files before they become god files.
 - Do not duplicate response wrappers, schema shapes, or status strings; import them from `@shared`.
-- Do not commit `.env`. Keep `backend/.env.example` updated with every required variable.
+- Do not commit `.env` files. Keep `.env.example` and `backend/.env.example` updated with every required variable.
+- Tests use `node:test` and are colocated as `*.test.ts`. Add regression tests with fixes and run `npm test` before finishing.
 - Backend output goes to `backend/dist` and is built by `tsup`; never edit generated files.
 - `shared` is consumed as TypeScript source. Do not add a build step or import from `shared/dist`.
 - Keep comments useful and sparse. Explain why, not what.

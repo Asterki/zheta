@@ -9,6 +9,7 @@ import useDraft from './hooks/useDraft';
 import useJobPolling from './hooks/useJobPolling';
 import useBlockAnalysis from './hooks/useBlockAnalysis';
 import useGrowthReport from './hooks/useGrowthReport';
+import { getProblemById } from './data/problemLibrary';
 import { listProblems } from './services/problemService';
 import type { CodeBlockAnalysis } from './types/analysis';
 import type { Problem, ValidationErrorDetail } from './types/problem';
@@ -67,8 +68,8 @@ export const App: React.FC = () => {
 
   const selectedProblem = useMemo<Problem | null>(() => {
     if (!selectedProblemId) return null;
-    return problems.find((item) => item.id === selectedProblemId) ?? null;
-  }, [problems, selectedProblemId]);
+    return getProblemById(selectedProblemId);
+  }, [selectedProblemId]);
 
   const {
     code,

@@ -12,11 +12,15 @@
     "dev:frontend": "npm run dev --workspace zheta-frontend",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspace @zheta/backend",
+    "test:coverage": "npm run test:coverage --workspace @zheta/backend",
     "docker:build": "docker compose build",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
-    "docker:export": "mkdir -p dist/images && docker save zheta-backend:latest zheta-frontend:latest | gzip > dist/images/zheta-images.tar.gz"
+    "docker:prod:up": "docker compose -f docker-compose.prod.yml up -d",
+    "docker:prod:down": "docker compose -f docker-compose.prod.yml down",
+    "docker:export": "mkdir -p dist/images && docker save zheta-app:latest | gzip > dist/images/zheta-app.tar.gz"
   },
   "overrides": {
     "dompurify": "^3.4.17",

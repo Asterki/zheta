@@ -8,9 +8,11 @@
     "build": "tsup",
     "start": "node dist/index.js",
     "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "test:coverage": "node --import tsx --test --experimental-test-coverage \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@zheta/shared": "*",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",

@@ -7,6 +7,7 @@ const envSchema = z.object({
   HOST: z.string().min(1).default("0.0.0.0"),
   PORT: z.coerce.number().int().positive().max(65535).default(3000),
   CORS_ORIGIN: z.string().min(1).default("http://localhost:5173"),
+  FRONTEND_DIR: z.string().min(1).default("frontend/dist"),
   PISTON_URL: z.url().default("http://localhost:2000"),
   LITELLM_URL: z.url().default("http://localhost:4000"),
   LITELLM_MASTER_KEY: z.string().min(1).default("sk-zheta-local"),

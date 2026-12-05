@@ -5,6 +5,7 @@ mientras envía.*/
 import React, { useState } from 'react';
 import { App as AntdApp, Button, Select } from 'antd';
 import { FiCode, FiSearch, FiSend } from 'react-icons/fi';
+import { FREE_FORM_PROBLEM_ID } from '../data/problemLibrary';
 import { ApiError } from '../services/apiClient';
 import { submitSolution } from '../services/problemService';
 import type { Problem, ValidationErrorDetail } from '../types/problem';
@@ -57,6 +58,26 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const hasValidSelection = Boolean(problemId) && code.trim().length > 0;
+  const selectorOptions = [
+    {
+      label: `Biblioteca de ejercicios (${problems.length})`,
+      options: problems.map((problem) => ({
+        value: problem.id,
+        label: problem.difficulty
+          ? `${problem.title} · ${problem.difficulty}`
+          : problem.title,
+      })),
+    },
+    {
+      label: 'Modo libre',
+      options: [
+        {
+          value: FREE_FORM_PROBLEM_ID,
+          label: 'Código libre · sin firma obligatoria',
+        },
+      ],
+    },
+  ];
 
   const handleProblemChange = (value: string) => {
     onValidationError?.([]);
@@ -66,7 +87,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const handleSubmit = async () => {
     if (!problemId || code.trim().length === 0) {
-      message.warning('Selecciona un problema y escribe código antes de enviar.');
+      message.warning('Selecciona un ejercicio o el modo libre y escribe código antes de enviar.');
       return;
     }
 
@@ -105,18 +126,16 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       <div className="top-bar__selector">
         <FiCode className="top-bar__selector-icon" aria-hidden="true" />
-        <span className="top-bar__selector-label">Problema:</span>
+        <span className="top-bar__selector-label">Ejercicio:</span>
         <Select<string>
           showSearch
-          placeholder="Selecciona uno"
+          placeholder="Elige un ejercicio o código libre"
           value={selectedProblemId ?? undefined}
           onChange={handleProblemChange}
           optionFilterProp="label"
           suffix={<FiSearch aria-hidden="true" />}
-          options={problems.map((problem) => ({
-            value: problem.id,
-            label: problem.title,
-          }))}
+          options={selectorOptions}
+          popupMatchSelectWidth={false}
           variant="borderless"
           className="top-bar__select"
         />

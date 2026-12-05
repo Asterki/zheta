@@ -36,6 +36,14 @@ model_list:
       model: deepseek/deepseek-chat
       api_key: os.environ/DEEPSEEK_API_KEY
 
+  # OpenCode Go is an OpenAI-compatible gateway. The model name is the upstream
+  # catalogue id, so clients should send `deepseek-v4.1-flash` as the model.
+  - model_name: deepseek-v4.1-flash
+    litellm_params:
+      model: openai/deepseek-v4.1-flash
+      api_base: https://opencode.ai/inference/go/openai/v1
+      api_key: os.environ/OPENCODE_API_KEY
+
   # Local Ollama example (start Ollama on the host and uncomment):
   # - model_name: local-qwen
   #   litellm_params:

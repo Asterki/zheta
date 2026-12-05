@@ -1,0 +1,14 @@
+{$DOMAIN:zheta.asterki.xyz} {
+	encode zstd gzip
+
+	# Streamable HTTP MCP and SSE need an unbuffered upstream.
+	reverse_proxy app:3000 {
+		flush_interval -1
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
