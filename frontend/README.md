@@ -46,6 +46,9 @@ programming, stacks, sorting, and math) plus a `free-form` mode.
 - Free mode skips the exercise signature check and uses a generic `libre.py`
   starter file, so any Python code can be submitted.
 - Drafts are still stored per selection id, including the free-form id.
+- Each exercise ships with 120 deterministic test cases generated in
+  `src/data/testCaseLibrary.ts`; the mock job summaries use all 120 so test
+  counters, pass rates, and metrics have a representative sample size.
 - The block panel is line-oriented: each block shows its source lines, input
   dimensions such as `n = len(arr)` or `n = len(grid)`, and best/average/worst
   time plus space complexity.

@@ -42,6 +42,11 @@ export const ProblemStatement: React.FC<ProblemStatementProps> = ({ problem }) =
             {problem.difficulty}
           </Tag>
         )}
+        {problem.testCases && problem.testCases.length > 0 && (
+          <Tag bordered={false} className="problem-statement__tag">
+            {problem.testCases.length} casos de prueba
+          </Tag>
+        )}
       </Space>
 
       <div className="problem-statement__section">

@@ -1,6 +1,8 @@
 /* ID, título, enunciado, firma (def solve(...)), restricciones y ejemplos de entrada/salida. Incluye 
 también el tipo de la petición de envío (SubmitRequest) y su respuesta con el jobId (SubmitResponse).*/
 
+import type { PythonTestCase } from "@shared";
+
 // SUPUESTO PROVISIONAL: todos los campos de este archivo esperan el contrato de B01.
 export interface ProblemExample {
   input: string;
@@ -18,6 +20,7 @@ export interface Problem {
   starterCode: string;
   restrictions: string[];
   examples: ProblemExample[];
+  testCases?: PythonTestCase[];
   category?: string;
   difficulty?: ProblemDifficulty;
   isFreeForm?: boolean;

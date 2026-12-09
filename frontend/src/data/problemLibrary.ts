@@ -1,11 +1,12 @@
 import type { Problem } from '../types/problem';
+import { getExerciseTestCases } from './testCaseLibrary';
 
 /**
  * Exercise library. Every entry is a self-contained statement with a Python
  * signature, starter code, restrictions, and examples. The library is the only
  * source of exercises for the selection menu; jobs are still mocked by id.
  */
-export const PROBLEM_LIBRARY: Problem[] = [
+const BASE_PROBLEM_LIBRARY: Problem[] = [
   {
     id: 'prob-suma-pares',
     title: 'Suma de pares',
@@ -334,6 +335,11 @@ export const PROBLEM_LIBRARY: Problem[] = [
     ],
   },
 ];
+
+export const PROBLEM_LIBRARY: Problem[] = BASE_PROBLEM_LIBRARY.map((problem) => ({
+  ...problem,
+  testCases: getExerciseTestCases(problem.id),
+}));
 
 export const FREE_FORM_PROBLEM_ID = 'free-form';
 

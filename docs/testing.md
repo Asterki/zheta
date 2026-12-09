@@ -73,6 +73,7 @@ the fast path.
 | Area | What to cover |
 | --- | --- |
 | Shared schemas | Boundary values, defaults, refinements, and rejected payloads for every request schema |
+| Exercise corpus | Every exercise has 120 deterministic generated cases with validated expected outputs (1,680 cases total) |
 | Python runner | Mock runner behavior, limits, output truncation, timeout summaries |
 | Benchmark | Aggregation, truncation, configuration compatibility, export shape |
 | Instrumentation/profiling | Count mapping, block aggregation, incomplete data paths |

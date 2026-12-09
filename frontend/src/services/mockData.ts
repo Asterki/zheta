@@ -9,6 +9,7 @@ import type {
 } from '../types/analysis';
 import type { JobStatus, StageState, TestCaseResult, TestSummary } from '../types/job';
 import { FREE_FORM_PROBLEM_ID } from '../data/problemLibrary';
+import { getExerciseTestCases } from '../data/testCaseLibrary';
 import type { SubmitResponse } from '../types/problem';
 import type { GrowthReportResponse } from '../types/reports';
 
@@ -42,128 +43,62 @@ export interface MockJobResult {
   tests?: TestSummary;
 }
 
-const MOCK_MIXED_TEST_CASES: TestCaseResult[] = [
-  {
-    id: 'caso-1',
-    status: 'OK',
-    inputPreview: '[2, 4, 6]',
-    expectedOutput: '12',
-    actualOutput: '12',
-    executionTimeMs: 18,
-  },
-  {
-    id: 'caso-2',
-    status: 'OK',
-    inputPreview: '[1, 3, 5]',
-    expectedOutput: '0',
-    actualOutput: '0',
-    executionTimeMs: 12,
-  },
-  {
-    id: 'caso-3',
-    status: 'OK',
-    inputPreview: '[]',
-    expectedOutput: '0',
-    actualOutput: '0',
-    executionTimeMs: 8,
-  },
-  {
-    id: 'caso-4',
-    status: 'OK',
-    inputPreview: '[10, 20]',
-    expectedOutput: '30',
-    actualOutput: '30',
-    executionTimeMs: 10,
-  },
-  {
-    id: 'caso-5',
-    status: 'FALLO',
-    inputPreview: '[1, 2, 3, 4]',
-    expectedOutput: '6',
-    actualOutput: '10',
-    executionTimeMs: 15,
-  },
-  {
-    id: 'caso-6',
-    status: 'TIMEOUT',
-    inputPreview: 'Lista de 100 000 elementos',
-    errorMessage: 'Se excedió el límite de 2000 ms.',
-    executionTimeMs: 2000,
-  },
-  {
-    id: 'caso-7',
-    status: 'EXCEPCION',
-    inputPreview: 'None',
-    errorMessage: "TypeError: 'NoneType' object is not iterable",
-    executionTimeMs: 5,
-  },
-];
+const summarizeCases = (cases: TestCaseResult[]): TestSummary => {
+  const failed = cases.filter((testCase) => testCase.status === 'FALLO').length;
+  const timeout = cases.filter((testCase) => testCase.status === 'TIMEOUT').length;
+  const exceptions = cases.filter((testCase) => testCase.status === 'EXCEPCION').length;
+  const ok = cases.filter((testCase) => testCase.status === 'OK').length;
 
-const MOCK_APPROVED_TEST_CASES: TestCaseResult[] = [
-  {
-    id: 'caso-1',
-    status: 'OK',
-    inputPreview: '[2, 4]',
-    expectedOutput: '6',
-    actualOutput: '6',
-    executionTimeMs: 9,
-  },
-  {
-    id: 'caso-2',
-    status: 'OK',
-    inputPreview: '[]',
-    expectedOutput: '0',
-    actualOutput: '0',
-    executionTimeMs: 4,
-  },
-  {
-    id: 'caso-3',
-    status: 'OK',
-    inputPreview: '[1, 3]',
-    expectedOutput: '0',
-    actualOutput: '0',
-    executionTimeMs: 6,
-  },
-];
-
-const MOCK_MIXED_TESTS: TestSummary = {
-  verdict: 'INCORRECTA',
-  ok: 4,
-  failed: 1,
-  timeout: 1,
-  exceptions: 1,
-  cases: MOCK_MIXED_TEST_CASES,
+  return {
+    verdict: failed + timeout + exceptions === 0 ? 'APROBADA' : 'INCORRECTA',
+    ok,
+    failed,
+    timeout,
+    exceptions,
+    cases,
+  };
 };
 
-const MOCK_APPROVED_TESTS: TestSummary = {
-  verdict: 'APROBADA',
-  ok: 3,
-  failed: 0,
-  timeout: 0,
-  exceptions: 0,
-  cases: MOCK_APPROVED_TEST_CASES,
+const buildTestSummary = (problemId: string): TestSummary | undefined => {
+  const testCases = getExerciseTestCases(problemId);
+
+  if (testCases.length === 0) {
+    return undefined;
+  }
+
+  const cases: TestCaseResult[] = testCases.map((testCase, index) => {
+    const inputPreview = JSON.stringify(testCase.args).slice(0, 220);
+    const expectedOutput = JSON.stringify(testCase.expectedOutput);
+
+    return {
+      id: `caso-${index + 1}`,
+      status: 'OK',
+      inputPreview,
+      expectedOutput,
+      actualOutput: expectedOutput,
+      executionTimeMs: 2 + (index % 9),
+    };
+  });
+
+  return summarizeCases(cases);
 };
 
-const createCompletedResult = (): MockJobResult => ({
-  status: 'COMPLETADO',
-  stages: [
-    { name: 'PRUEBAS', status: 'COMPLETADA' },
-    { name: 'PROFILING', status: 'COMPLETADA' },
-    { name: 'MODELADO', status: 'COMPLETADA' },
-  ],
-  tests: MOCK_APPROVED_TESTS,
-});
+const createCompletedResult = (problemId?: string): MockJobResult => {
+  const tests = problemId ? buildTestSummary(problemId) : undefined;
 
-export const MOCK_JOB_RESULTS_BY_PROBLEM: Record<string, MockJobResult> = {
-  'prob-suma-pares': {
+  return {
     status: 'COMPLETADO',
     stages: [
       { name: 'PRUEBAS', status: 'COMPLETADA' },
       { name: 'PROFILING', status: 'COMPLETADA' },
       { name: 'MODELADO', status: 'COMPLETADA' },
     ],
-    tests: MOCK_MIXED_TESTS,
-  },
+    ...(tests ? { tests } : {}),
+  };
+};
+
+export const MOCK_JOB_RESULTS_BY_PROBLEM: Record<string, MockJobResult> = {
+  'prob-suma-pares': createCompletedResult('prob-suma-pares'),
   'prob-busqueda-binaria': {
     status: 'INCOMPLETO',
     stages: [
@@ -179,32 +114,21 @@ export const MOCK_JOB_RESULTS_BY_PROBLEM: Record<string, MockJobResult> = {
         errorMessage: 'Depende del resultado del profiling.',
       },
     ],
-    tests: MOCK_APPROVED_TESTS,
+    tests: buildTestSummary('prob-busqueda-binaria'),
   },
-  'prob-pares-iguales': {
-    status: 'ERROR',
-    stages: [
-      {
-        name: 'PRUEBAS',
-        status: 'FALLIDA',
-        errorMessage: 'El ejecutor de pruebas se detuvo inesperadamente.',
-      },
-      { name: 'PROFILING', status: 'OMITIDA' },
-      { name: 'MODELADO', status: 'OMITIDA' },
-    ],
-  },
+  'prob-pares-iguales': createCompletedResult('prob-pares-iguales'),
   [FREE_FORM_PROBLEM_ID]: createCompletedResult(),
-  'prob-maximo-subarreglo': createCompletedResult(),
-  'prob-dos-sumas': createCompletedResult(),
-  'prob-palindromo': createCompletedResult(),
-  'prob-contar-vocales': createCompletedResult(),
-  'prob-fibonacci': createCompletedResult(),
-  'prob-ordenar-lista': createCompletedResult(),
-  'prob-parentesis': createCompletedResult(),
-  'prob-mcd': createCompletedResult(),
-  'prob-criba-primos': createCompletedResult(),
-  'prob-ruta-minima-cuadricula': createCompletedResult(),
-  'prob-subsecuencia-creciente': createCompletedResult(),
+  'prob-maximo-subarreglo': createCompletedResult('prob-maximo-subarreglo'),
+  'prob-dos-sumas': createCompletedResult('prob-dos-sumas'),
+  'prob-palindromo': createCompletedResult('prob-palindromo'),
+  'prob-contar-vocales': createCompletedResult('prob-contar-vocales'),
+  'prob-fibonacci': createCompletedResult('prob-fibonacci'),
+  'prob-ordenar-lista': createCompletedResult('prob-ordenar-lista'),
+  'prob-parentesis': createCompletedResult('prob-parentesis'),
+  'prob-mcd': createCompletedResult('prob-mcd'),
+  'prob-criba-primos': createCompletedResult('prob-criba-primos'),
+  'prob-ruta-minima-cuadricula': createCompletedResult('prob-ruta-minima-cuadricula'),
+  'prob-subsecuencia-creciente': createCompletedResult('prob-subsecuencia-creciente'),
 };
 
 export const MOCK_DEFAULT_JOB_RESULT: MockJobResult = {
@@ -654,6 +578,7 @@ export const MOCK_BLOCK_ANALYSIS_BY_PROBLEM: Record<
 > = {
   'prob-suma-pares': MOCK_SUMA_BLOCKS,
   'prob-busqueda-binaria': MOCK_BUSQUEDA_BLOCKS_INCOMPLETE,
+  'prob-pares-iguales': MOCK_GENERIC_BLOCKS,
   [FREE_FORM_PROBLEM_ID]: MOCK_GENERIC_BLOCKS,
   'prob-maximo-subarreglo': MOCK_GENERIC_BLOCKS,
   'prob-dos-sumas': MOCK_GENERIC_BLOCKS,
@@ -923,6 +848,7 @@ export const MOCK_GROWTH_REPORT_BY_PROBLEM: Record<
 > = {
   'prob-suma-pares': MOCK_SUMA_GROWTH_REPORT,
   'prob-busqueda-binaria': MOCK_BUSQUEDA_GROWTH_REPORT,
+  'prob-pares-iguales': MOCK_GENERIC_GROWTH_REPORT,
   [FREE_FORM_PROBLEM_ID]: MOCK_GENERIC_GROWTH_REPORT,
   'prob-maximo-subarreglo': MOCK_GENERIC_GROWTH_REPORT,
   'prob-dos-sumas': MOCK_GENERIC_GROWTH_REPORT,
