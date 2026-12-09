@@ -9,6 +9,7 @@ import { ProvenanceBadge } from './ProvenanceBadge';
 import { formatLineRange, formatMetricValue } from '../utils/format';
 import type { CodeBlockAnalysis, MetricWithUnit } from '../types/analysis';
 import type { JobStatus } from '../types/job';
+import type { GrowthReportResponse } from '../types/reports';
 
 export interface BlockDetailsTabProps {
   blocks: CodeBlockAnalysis[];
@@ -19,6 +20,7 @@ export interface BlockDetailsTabProps {
   hasJob: boolean;
   jobStatus: JobStatus | null;
   onRefresh: () => void;
+  report: GrowthReportResponse | null;
 }
 
 interface MetricDefinition {
@@ -44,6 +46,7 @@ export const BlockDetailsTab: React.FC<BlockDetailsTabProps> = ({
   hasJob,
   jobStatus,
   onRefresh,
+  report,
 }) => {
   if (isLoading) {
     return (
@@ -122,6 +125,31 @@ export const BlockDetailsTab: React.FC<BlockDetailsTabProps> = ({
   const selectedBlock = activeBlock ?? blocks[0];
   const derivation = selectedBlock.derivation;
   const complexity = selectedBlock.complexity;
+  const widestBlock = blocks.reduce((widest, block) => {
+    const widestSize = widest.endLine - widest.startLine;
+    const blockSize = block.endLine - block.startLine;
+    return blockSize > widestSize ? block : widest;
+  }, blocks[0]);
+
+  const wholeTime = report?.timeComplexity
+    ? `${report.timeComplexity.best} / ${report.timeComplexity.worst}`
+    : report?.selectedComplexityFamily ??
+      widestBlock.derivation?.asymptoticClass ??
+      'Sin dato';
+  const wholeSpace =
+    report?.spaceComplexity ??
+    widestBlock.complexity?.space ??
+    'Sin dato';
+  const wholeInputs =
+    report?.inputDimensions?.map((input) => `${input.symbol} = ${input.representation}`).join(' · ') ??
+    report?.inputFamily ??
+    widestBlock.complexity?.inputs.map((input) => `${input.symbol}: ${input.description}`).join(' · ') ??
+    'Sin entrada declarada';
+  const wholeOperation =
+    report?.dominantOperation ??
+    widestBlock.complexity?.dominantOperation ??
+    widestBlock.derivation?.assumptions[0] ??
+    'Sin operación dominante';
   const metrics: MetricDefinition[] = [
     {
       key: 'iterations',
@@ -147,6 +175,39 @@ export const BlockDetailsTab: React.FC<BlockDetailsTabProps> = ({
 
   return (
     <div className="block-details">
+      <section className="whole-code-analysis" aria-label="Análisis del código completo">
+        <div className="whole-code-analysis__heading-row">
+          <h3 className="block-details__heading">
+            Código completo <span>· {blocks.length} bloques analizados</span>
+          </h3>
+          <span className="whole-code-analysis__lines">
+            {formatLineRange(
+              Math.min(...blocks.map((block) => block.startLine)),
+              Math.max(...blocks.map((block) => block.endLine))
+            )}
+          </span>
+        </div>
+
+        <div className="whole-code-analysis__grid">
+          <div className="whole-code-analysis__item">
+            <span>Complejidad temporal</span>
+            <strong>{wholeTime}</strong>
+          </div>
+          <div className="whole-code-analysis__item">
+            <span>Espacio auxiliar</span>
+            <strong>{wholeSpace}</strong>
+          </div>
+          <div className="whole-code-analysis__item">
+            <span>Entrada</span>
+            <strong>{wholeInputs}</strong>
+          </div>
+          <div className="whole-code-analysis__item">
+            <span>Operación dominante</span>
+            <strong>{wholeOperation}</strong>
+          </div>
+        </div>
+      </section>
+
       <div className="block-details__list" role="group" aria-label="Bloques analizados">
         {blocks.map((block) => {
           const isSelected = block.blockId === selectedBlock.blockId;

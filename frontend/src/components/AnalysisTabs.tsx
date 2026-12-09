@@ -63,6 +63,7 @@ export const AnalysisTabs: React.FC<AnalysisTabsProps> = ({
           hasJob={hasJob}
           jobStatus={jobStatus}
           onRefresh={onRefreshBlocks}
+          report={report}
         />
       ),
     },
