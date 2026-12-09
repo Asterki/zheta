@@ -141,6 +141,71 @@ class MathAnalyzerTest(unittest.TestCase):
             )
         )
 
+    def test_collection_loop_uses_the_collection_length_not_a_constant(self) -> None:
+        result = analyze(
+            "def scan(arr):\n"
+            "    total = 0\n"
+            "    for value in arr:\n"
+            "        total += value\n"
+            "    return total\n",
+            "scan",
+        )
+
+        self.assertEqual(result["asymptoticUpperBound"], "O(len_arr)")
+        self.assertEqual(result["memoryExpression"], "0")
+        self.assertEqual(result["asymptoticSpaceBound"], "O(1)")
+        self.assertTrue(any(item["symbol"] == "len_arr" for item in result["inputParameters"]))
+        self.assertNotIn("O(1)", result["asymptoticUpperBound"] or "")
+
+    def test_matrix_dp_derives_quadratic_time_and_linear_space(self) -> None:
+        result = analyze(
+            "def solve(grid):\n"
+            "    filas = len(grid)\n"
+            "    columnas = len(grid[0])\n"
+            "    dp = [[0] * columnas for _ in range(filas)]\n"
+            "    for i in range(1, filas):\n"
+            "        for j in range(1, columnas):\n"
+            "            dp[i][j] = grid[i][j] + min(dp[i-1][j], dp[i][j-1])\n"
+            "    return dp\n",
+            "solve",
+        )
+        symbols = {
+            "len_grid": sp.Symbol("len_grid", integer=True, nonnegative=True),
+            "len_grid_0": sp.Symbol("len_grid_0", integer=True, nonnegative=True),
+        }
+
+        self.assertEqual(result["resultKind"], "exact")
+        self.assertEqual(result["asymptoticUpperBound"], "O(len_grid*len_grid_0)")
+        self.assertEqual(result["asymptoticSpaceBound"], "O(len_grid*len_grid_0)")
+        self.assertEqual(result["unsupportedConstructs"], [])
+        self.assertNotEqual(result["memoryExpression"], "0")
+        self.assertEqual(
+            sp.simplify(
+                expression_of(result["exactExpression"], symbols)
+                - 6 * symbols["len_grid"] * symbols["len_grid_0"]
+                + 4 * symbols["len_grid"]
+                + 5 * symbols["len_grid_0"]
+                - 11
+            ),
+            0,
+        )
+
+    def test_fresh_list_allocation_contributes_linear_space(self) -> None:
+        result = analyze(
+            "def build(n):\n"
+            "    values = [0] * n\n"
+            "    for i in range(n):\n"
+            "        values[i] = i\n"
+            "    return values\n",
+            "build",
+        )
+
+        self.assertEqual(result["resultKind"], "exact")
+        self.assertEqual(result["asymptoticUpperBound"], "O(n)")
+        self.assertEqual(result["asymptoticSpaceBound"], "O(n)")
+        self.assertNotEqual(result["memoryExpression"], "0")
+        self.assertNotIn("O(1)", result["asymptoticSpaceBound"] or "")
+
     def test_sequential_loops_add_their_costs(self) -> None:
         result = analyze(
             "def sequential(n, m):\n"

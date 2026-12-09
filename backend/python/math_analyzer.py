@@ -32,7 +32,7 @@ DYNAMIC_CALLS = {
     "__import__",
 }
 
-COLLECTION_BUILTINS = {"len", "sum", "min", "max", "sorted"}
+COLLECTION_BUILTINS = {"len", "sum", "min", "max", "sorted", "set", "list", "tuple", "dict", "frozenset"}
 NUMERIC_BUILTINS = {"abs", "int", "float", "bool", "round"}
 DYNAMIC_SYNTAX = (
     ast.ListComp,
@@ -60,6 +60,7 @@ class UnsupportedExpression(Exception):
 class Cost:
     worst: sp.Expr = sp.Integer(0)
     best: sp.Expr = sp.Integer(0)
+    space: sp.Expr = sp.Integer(0)
     is_exact: bool = True
     unknown: bool = False
     assumptions: list[str] = field(default_factory=list)
@@ -68,6 +69,7 @@ class Cost:
         return Cost(
             worst=sp.Add(self.worst, other.worst),
             best=sp.Add(self.best, other.best),
+            space=sp.Add(self.space, other.space),
             is_exact=self.is_exact and other.is_exact,
             unknown=self.unknown or other.unknown,
             assumptions=_merge_assumptions(self.assumptions, other.assumptions),
@@ -142,6 +144,7 @@ class MathAnalyzer:
         self.input_order: list[dict[str, str]] = []
         self.collection_names: set[str] = set()
         self.matrix_names: set[str] = set()
+        self.local_collections: set[str] = set()
         self.unsupported_block_ids: set[str] = set()
         self._block_counter = 0
         self._index_counter = 0
@@ -192,6 +195,7 @@ class MathAnalyzer:
             function_cost = self._analyze_function(target_function, module_id)
             module_unit = function_cost.worst
             module_best = function_cost.best
+            module_space = function_cost.space
             is_exact = function_cost.is_exact
             unknown = function_cost.unknown
             family = self.requested_family or self._infer_family(target_function.body)
@@ -208,12 +212,14 @@ class MathAnalyzer:
             )
             module_unit = body_cost.worst
             module_best = body_cost.best
+            module_space = body_cost.space
             is_exact = body_cost.is_exact
             unknown = body_cost.unknown
             family = self.requested_family or self._infer_family(tree.body)
 
         module_unit = _safe_simplify(module_unit)
         module_best = _safe_simplify(module_best)
+        module_space = _safe_simplify(module_space)
         self.result_expression = module_unit
         self._set_block_cost(
             module_id,
@@ -221,6 +227,7 @@ class MathAnalyzer:
             frequency=sp.Integer(1),
             raw=module_unit,
             simplified=module_unit,
+            space=module_space,
             is_exact=is_exact and not unknown,
             assumptions=[],
         )
@@ -230,6 +237,10 @@ class MathAnalyzer:
         best_expression = None if result_kind == "unknown" else _expr_string(module_best)
         worst_expression = None if result_kind == "unknown" else _expr_string(module_unit)
         asymptotic = None if result_kind == "unknown" else _asymptotic(module_unit, self._used_symbols(module_unit))
+        # Space can remain meaningful even when some time constructs are unknown
+        # (for example, an unmodeled while loop after a known DP allocation).
+        memory_expression = _expr_string(module_space)
+        asymptotic_space = _asymptotic(module_space, self._used_symbols(module_space))
 
         input_parameters = self._final_input_parameters()
         all_assumptions = _merge_assumptions(self._assumptions, *[b["assumptions"] for b in self.blocks])
@@ -243,6 +254,8 @@ class MathAnalyzer:
             "bestCaseExpression": best_expression,
             "worstCaseExpression": worst_expression,
             "asymptoticUpperBound": asymptotic,
+            "memoryExpression": memory_expression,
+            "asymptoticSpaceBound": asymptotic_space,
             "assumptions": all_assumptions,
             "blocks": self.blocks,
             "unsupportedConstructs": self.unsupported,
@@ -320,6 +333,7 @@ class MathAnalyzer:
             frequency=sp.Integer(1),
             raw=cost.worst,
             simplified=cost.worst,
+            space=cost.space,
             is_exact=cost.is_exact and not cost.unknown,
             assumptions=cost.assumptions,
         )
@@ -337,6 +351,7 @@ class MathAnalyzer:
         local_env = dict(env)
         worst = sp.Integer(0)
         best = sp.Integer(0)
+        space = sp.Integer(0)
         is_exact = True
         unknown = False
         assumptions: list[str] = []
@@ -346,6 +361,7 @@ class MathAnalyzer:
             cost = self._analyze_statement(statement, local_env, frequency, block_id)
             worst = sp.Add(worst, cost.worst)
             best = sp.Add(best, cost.best)
+            space = sp.Add(space, cost.space)
             is_exact = is_exact and cost.is_exact
             unknown = unknown or cost.unknown
             assumptions = _merge_assumptions(assumptions, cost.assumptions)
@@ -353,6 +369,7 @@ class MathAnalyzer:
 
         worst = _safe_simplify(worst)
         best = _safe_simplify(best)
+        space = _safe_simplify(space)
         raw = " + ".join(part for part in raw_parts if part != "0") or "0"
         self._set_block_cost(
             block_id,
@@ -360,12 +377,20 @@ class MathAnalyzer:
             frequency=frequency,
             raw=raw,
             simplified=sp.Mul(frequency, worst),
+            space=space,
             is_exact=is_exact and not unknown,
             assumptions=assumptions,
         )
         self._ensure_span(block_id, _span_of_statements(statements, fallback_span))
         self._set_block_label(block_id, label)
-        return Cost(worst=worst, best=best, is_exact=is_exact, unknown=unknown, assumptions=assumptions)
+        return Cost(
+            worst=worst,
+            best=best,
+            space=space,
+            is_exact=is_exact,
+            unknown=unknown,
+            assumptions=assumptions,
+        )
 
     def _analyze_statement(
         self,
@@ -496,6 +521,11 @@ class MathAnalyzer:
 
         local_total = _safe_simplify(local_total)
         local_best = _safe_simplify(local_best)
+        local_space = body_cost.space
+        appended = self._appended_collection_counts(statement.body)
+        for name, count in appended.items():
+            if name in env:
+                local_space = sp.Add(local_space, sp.Mul(iterations, count))
         is_exact = body_cost.is_exact and not body_cost.unknown and not early_exit
         total = sp.Mul(frequency, local_total)
         self._set_block_cost(
@@ -504,6 +534,7 @@ class MathAnalyzer:
             frequency=sp.Mul(frequency, iterations),
             raw=raw_expression,
             simplified=total,
+            space=local_space,
             is_exact=is_exact,
             assumptions=assumptions,
         )
@@ -525,11 +556,13 @@ class MathAnalyzer:
             )
             local_total = sp.Add(local_total, else_cost.worst)
             local_best = sp.Add(local_best, else_cost.best)
+            local_space = sp.Add(local_space, else_cost.space)
             is_exact = is_exact and else_cost.is_exact
 
         return Cost(
             worst=local_total,
             best=local_best,
+            space=_safe_simplify(local_space),
             is_exact=is_exact,
             unknown=body_cost.unknown,
             assumptions=assumptions,
@@ -558,7 +591,7 @@ class MathAnalyzer:
             _span_of_statements(statement.body, span),
             block_id,
         )
-        self._analyze_suite(
+        body_cost = self._analyze_suite(
             statement.body,
             dict(env),
             frequency,
@@ -566,7 +599,12 @@ class MathAnalyzer:
             f"body of {label}"[:300],
             _span_of_statements(statement.body, span),
         )
-        return Cost(unknown=True, is_exact=False, assumptions=[detail])
+        return Cost(
+            space=body_cost.space,
+            unknown=True,
+            is_exact=False,
+            assumptions=[detail],
+        )
 
     def _parse_range(self, node: ast.AST, env: dict[str, sp.Expr]) -> RangeInfo | None:
         if not (
@@ -677,11 +715,13 @@ class MathAnalyzer:
             )
             branch_worst = sp.Max(body_cost.worst, else_cost.worst)
             branch_best = sp.Min(body_cost.best, else_cost.best)
+            branch_space = sp.Max(body_cost.space, else_cost.space)
             is_exact = False
             unknown = body_cost.unknown or else_cost.unknown
         else:
             branch_worst = sp.Max(body_cost.worst, sp.Integer(0))
             branch_best = sp.Integer(0)
+            branch_space = body_cost.space
             is_exact = False
             unknown = body_cost.unknown
 
@@ -693,12 +733,14 @@ class MathAnalyzer:
             frequency=frequency,
             raw=unit_worst,
             simplified=sp.Mul(frequency, unit_worst),
+            space=branch_space,
             is_exact=is_exact and not unknown,
             assumptions=_merge_assumptions(assumptions, body_cost.assumptions),
         )
         return Cost(
             worst=_safe_simplify(unit_worst),
             best=_safe_simplify(unit_best),
+            space=_safe_simplify(branch_space),
             is_exact=is_exact,
             unknown=unknown,
             assumptions=_merge_assumptions(assumptions, body_cost.assumptions),
@@ -716,6 +758,7 @@ class MathAnalyzer:
         block_id = self._new_block("statement", label, span, parent_id)
         assumptions: list[str] = []
         unknown = False
+        space = sp.Integer(0)
 
         if isinstance(statement, ast.Pass):
             unit = sp.Integer(0)
@@ -740,22 +783,30 @@ class MathAnalyzer:
             if statement.value is not None:
                 try:
                     unit = sp.Add(unit, self._expr_cost(statement.value, env, block_id))
+                    space = self._expr_space(statement.value, env, block_id)
                 except UnsupportedExpression as error:
                     self._add_unsupported(block_id, error.reason, error.detail, span)
                     unknown = True
         elif isinstance(statement, ast.Assign):
             value_cost = self._expr_cost(statement.value, env, block_id)
-            unit = sp.Max(1, value_cost)
+            unit = sp.Add(sp.Integer(1), value_cost)
+            space = self._expr_space(statement.value, env, block_id)
             if len(statement.targets) == 1 and isinstance(statement.targets[0], ast.Name):
                 name = statement.targets[0].id
                 try:
                     value = self._eval_expr(statement.value, env)
                 except UnsupportedExpression:
                     value = None
-                if value is not None and _is_number(value):
+                if value is not None:
                     env[name] = value
+                if self._is_collection_value(statement.value):
+                    self.local_collections.add(name)
+                    length = self._collection_length(statement.value, env)
+                    if length is not None:
+                        env[name] = length
         elif isinstance(statement, ast.AugAssign):
             unit = sp.Max(1, self._expr_cost(statement.value, env, block_id))
+            space = self._expr_space(statement.value, env, block_id)
             if isinstance(statement.target, ast.Name) and statement.target.id in env:
                 try:
                     right = self._eval_expr(statement.value, env)
@@ -767,13 +818,21 @@ class MathAnalyzer:
         elif isinstance(statement, ast.AnnAssign):
             unit = sp.Integer(1)
             if statement.value is not None:
-                unit = sp.Max(1, self._expr_cost(statement.value, env, block_id))
+                unit = sp.Add(sp.Integer(1), self._expr_cost(statement.value, env, block_id))
+                space = self._expr_space(statement.value, env, block_id)
+                if isinstance(statement.target, ast.Name) and self._is_collection_value(statement.value):
+                    self.local_collections.add(statement.target.id)
+                    length = self._collection_length(statement.value, env)
+                    if length is not None:
+                        env[statement.target.id] = length
         elif isinstance(statement, ast.Expr):
             unit = self._expr_cost(statement.value, env, block_id)
+            space = self._expr_space(statement.value, env, block_id)
         elif isinstance(statement, ast.Raise):
             unit = sp.Integer(1)
             if statement.exc is not None:
                 unit = sp.Add(unit, self._expr_cost(statement.exc, env, block_id))
+                space = self._expr_space(statement.exc, env, block_id)
         elif isinstance(statement, (ast.Assert, ast.Delete, ast.Global, ast.Nonlocal)):
             unit = sp.Integer(1)
         elif isinstance(statement, (ast.With, ast.AsyncWith)):
@@ -788,6 +847,7 @@ class MathAnalyzer:
             for child in statement.body:
                 child_cost = self._analyze_statement(child, dict(env), frequency, block_id)
                 unit = sp.Add(unit, child_cost.worst)
+                space = sp.Add(space, child_cost.space)
                 unknown = unknown or child_cost.unknown
         elif isinstance(statement, ast.Try):
             unit = sp.Integer(1)
@@ -800,6 +860,7 @@ class MathAnalyzer:
             for child in statement.body + statement.orelse + statement.finalbody:
                 child_cost = self._analyze_statement(child, dict(env), frequency, block_id)
                 unit = sp.Add(unit, child_cost.worst)
+                space = sp.Add(space, child_cost.space)
                 unknown = unknown or child_cost.unknown
         elif isinstance(statement, ast.Match):
             unit = sp.Integer(1)
@@ -813,6 +874,7 @@ class MathAnalyzer:
                 for child in case.body:
                     child_cost = self._analyze_statement(child, dict(env), frequency, block_id)
                     unit = sp.Add(unit, child_cost.worst)
+                    space = sp.Add(space, child_cost.space)
                     unknown = unknown or child_cost.unknown
         else:
             unit = sp.Integer(1)
@@ -826,16 +888,25 @@ class MathAnalyzer:
 
         unknown = unknown or block_id in self.unsupported_block_ids
         unit = _safe_simplify(unit)
+        space = _safe_simplify(space)
         self._set_block_cost(
             block_id,
             unit=unit,
             frequency=frequency,
             raw=unit,
             simplified=sp.Mul(frequency, unit),
+            space=space,
             is_exact=not unknown,
             assumptions=assumptions,
         )
-        return Cost(worst=unit, best=unit, is_exact=not unknown, unknown=unknown, assumptions=assumptions)
+        return Cost(
+            worst=unit,
+            best=unit,
+            space=space,
+            is_exact=not unknown,
+            unknown=unknown,
+            assumptions=assumptions,
+        )
 
     # ------------------------------------------------------------------
     # Expression costs
@@ -848,6 +919,23 @@ class MathAnalyzer:
         if isinstance(node, (ast.Attribute, ast.Starred)):
             return sp.Integer(0)
         if isinstance(node, ast.BinOp):
+            if isinstance(node.op, ast.Mult):
+                left_is_collection = self._is_collection_expression(node.left)
+                right_is_collection = self._is_collection_expression(node.right)
+                left_length = self._collection_length(node.left, env)
+                right_length = self._collection_length(node.right, env)
+                if left_is_collection and not right_is_collection and left_length is not None:
+                    try:
+                        factor = self._eval_expr(node.right, env)
+                    except UnsupportedExpression:
+                        factor = sp.Integer(1)
+                    return _safe_simplify(sp.Mul(left_length, factor))
+                if right_is_collection and not left_is_collection and right_length is not None:
+                    try:
+                        factor = self._eval_expr(node.left, env)
+                    except UnsupportedExpression:
+                        factor = sp.Integer(1)
+                    return _safe_simplify(sp.Mul(right_length, factor))
             return sp.Add(
                 sp.Integer(1),
                 sp.Add(self._expr_cost(node.left, env, block_id), self._expr_cost(node.right, env, block_id)),
@@ -879,14 +967,117 @@ class MathAnalyzer:
             )
         if isinstance(node, ast.Call):
             return self._call_cost(node, env, block_id)
-        if isinstance(node, DYNAMIC_SYNTAX):
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            length = self._collection_length(node, env)
+            if length is None:
+                return sp.Integer(1)
+            if isinstance(node, ast.DictComp):
+                element_cost = sp.Add(
+                    self._expr_cost(node.key, env, block_id),
+                    self._expr_cost(node.value, env, block_id),
+                )
+            else:
+                element_cost = self._expr_cost(node.elt, env, block_id)
+            return _safe_simplify(sp.Mul(length, sp.Add(sp.Integer(1), element_cost)))
+        if isinstance(node, ast.Lambda):
             self._add_unsupported(
                 block_id,
                 "dynamic_construct",
-                "Las comprensiones y lambdas no se modelan simbólicamente.",
+                "Las lambdas no se modelan simbólicamente.",
                 _span_of_node(node),
             )
             return sp.Integer(1)
+        return sp.Integer(0)
+
+    def _expr_space(self, node: ast.AST, env: dict[str, sp.Expr], block_id: str) -> sp.Expr:
+        """Auxiliary space allocated by an expression.
+
+        Input names are references, not allocations, so they contribute zero.
+        Fresh literals, comprehensions, and calls such as sorted() are counted.
+        """
+        if isinstance(node, (ast.Constant, ast.Name, ast.Attribute, ast.Starred)):
+            return sp.Integer(0)
+        if isinstance(node, ast.BinOp):
+            own = sp.Integer(0)
+            if isinstance(node.op, ast.Mult):
+                left_is_collection = self._is_collection_expression(node.left)
+                right_is_collection = self._is_collection_expression(node.right)
+                left_length = self._collection_length(node.left, env)
+                right_length = self._collection_length(node.right, env)
+                if left_is_collection and not right_is_collection and left_length is not None:
+                    try:
+                        own = sp.Mul(left_length, self._eval_expr(node.right, env))
+                    except UnsupportedExpression:
+                        own = left_length
+                elif right_is_collection and not left_is_collection and right_length is not None:
+                    try:
+                        own = sp.Mul(right_length, self._eval_expr(node.left, env))
+                    except UnsupportedExpression:
+                        own = right_length
+            children = sp.Add(
+                self._expr_space(node.left, env, block_id),
+                self._expr_space(node.right, env, block_id),
+            )
+            return _safe_simplify(sp.Add(own, children))
+        if isinstance(node, ast.BoolOp):
+            return _safe_simplify(
+                sum((self._expr_space(value, env, block_id) for value in node.values), sp.Integer(0))
+            )
+        if isinstance(node, ast.UnaryOp):
+            return self._expr_space(node.operand, env, block_id)
+        if isinstance(node, ast.Compare):
+            children = [self._expr_space(node.left, env, block_id)]
+            children.extend(self._expr_space(item, env, block_id) for item in node.comparators)
+            return _safe_simplify(sum(children, sp.Integer(0)))
+        if isinstance(node, ast.Subscript):
+            return self._expr_space(node.value, env, block_id)
+        if isinstance(node, ast.IfExp):
+            return sp.Max(
+                self._expr_space(node.body, env, block_id),
+                self._expr_space(node.orelse, env, block_id),
+            )
+        if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
+            element_space = sum(
+                (self._expr_space(element, env, block_id) for element in node.elts), sp.Integer(0)
+            )
+            return _safe_simplify(sp.Add(len(node.elts), element_space))
+        if isinstance(node, ast.Dict):
+            keys_space = sum(
+                (self._expr_space(key, env, block_id) for key in node.keys), sp.Integer(0)
+            )
+            values_space = sum(
+                (self._expr_space(value, env, block_id) for value in node.values), sp.Integer(0)
+            )
+            return _safe_simplify(sp.Add(len(node.keys), sp.Add(keys_space, values_space)))
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp)):
+            length = self._collection_length(node, env)
+            if length is None:
+                return sp.Integer(0)
+            if isinstance(node, ast.DictComp):
+                element_space = sp.Add(
+                    self._expr_space(node.key, env, block_id),
+                    self._expr_space(node.value, env, block_id),
+                )
+            else:
+                element_space = self._expr_space(node.elt, env, block_id)
+            return _safe_simplify(sp.Mul(length, sp.Add(1, element_space)))
+        if isinstance(node, ast.Call):
+            if isinstance(node.func, ast.Name):
+                if node.func.id in {"sorted", "list", "tuple", "set"} and node.args:
+                    length = self._collection_length(node.args[0], env)
+                    return length if length is not None else sp.Integer(0)
+                return sum(
+                    (self._expr_space(argument, env, block_id) for argument in node.args),
+                    sp.Integer(0),
+                )
+            if isinstance(node.func, ast.Attribute):
+                if node.func.attr == "copy":
+                    length = self._collection_length(node.func.value, env)
+                    return length if length is not None else sp.Integer(0)
+                return sum(
+                    (self._expr_space(argument, env, block_id) for argument in node.args),
+                    sp.Integer(0),
+                )
         return sp.Integer(0)
 
     def _call_cost(self, node: ast.Call, env: dict[str, sp.Expr], block_id: str) -> sp.Expr:
@@ -967,6 +1158,26 @@ class MathAnalyzer:
                 return length
             if method in {"keys", "values", "items", "copy"}:
                 return sp.Integer(1)
+            if method in {
+                "lower",
+                "upper",
+                "strip",
+                "lstrip",
+                "rstrip",
+                "replace",
+                "startswith",
+                "endswith",
+                "isalnum",
+                "isalpha",
+                "isdigit",
+                "isspace",
+                "find",
+                "count",
+                "index",
+                "split",
+                "join",
+            }:
+                return length if length is not None else sp.Integer(1)
             self._add_unsupported(
                 block_id,
                 "unmodeled_call",
@@ -989,30 +1200,112 @@ class MathAnalyzer:
         length = self._collection_length(container, env)
         return length if length is not None else sp.Integer(1)
 
+    def _is_collection_expression(self, node: ast.AST) -> bool:
+        if isinstance(node, (ast.List, ast.Tuple, ast.Set, ast.Dict, ast.ListComp, ast.SetComp, ast.DictComp)):
+            return True
+        if isinstance(node, ast.Name):
+            return (
+                node.id in self.collection_names
+                or node.id in self.matrix_names
+                or node.id in self.local_collections
+            )
+        return False
+
+    def _is_collection_value(self, node: ast.AST) -> bool:
+        if self._is_collection_expression(node):
+            return True
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+            return self._is_collection_expression(node.left) or self._is_collection_expression(node.right)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            return node.func.id in {"list", "tuple", "set", "dict", "frozenset", "sorted", "reversed", "enumerate", "zip"}
+        return False
+
     def _collection_length(self, node: ast.AST, env: dict[str, sp.Expr]) -> sp.Expr | None:
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return sp.Integer(len(node.value))
         if isinstance(node, (ast.List, ast.Tuple, ast.Set)):
             return sp.Integer(len(node.elts))
         if isinstance(node, ast.Dict):
             return sp.Integer(len(node.keys))
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            return self._comprehension_length(node, env)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+            left_length = self._collection_length(node.left, env)
+            right_length = self._collection_length(node.right, env)
+            if left_length is not None and right_length is None:
+                try:
+                    factor = self._eval_expr(node.right, env)
+                except UnsupportedExpression:
+                    return None
+                return sp.Mul(left_length, factor)
+            if right_length is not None and left_length is None:
+                try:
+                    factor = self._eval_expr(node.left, env)
+                except UnsupportedExpression:
+                    return None
+                return sp.Mul(right_length, factor)
+        if isinstance(node, ast.Subscript):
+            if isinstance(node.value, ast.Name) and node.value.id in self.matrix_names:
+                return self._get_symbol(f"len_{node.value.id}_0")
+            if isinstance(node.slice, ast.Slice):
+                base_length = self._collection_length(node.value, env)
+                if base_length is not None:
+                    lower = node.slice.lower
+                    if lower is None:
+                        return base_length
+                    try:
+                        start = self._eval_expr(lower, env)
+                    except UnsupportedExpression:
+                        return base_length
+                    return sp.Max(0, sp.Add(base_length, sp.Mul(-1, start)))
         if isinstance(node, ast.Name):
             name = node.id
-            if name in env and _is_number(env[name]):
-                return env[name]
-            if name in self.matrix_names:
+            if name in self.matrix_names or name in self.collection_names:
                 return self._length_symbol(name)
-            if name in self.collection_names or name.endswith("s"):
+            if name in self.local_collections and name in env:
+                return env[name]
+            if name.endswith("s"):
                 return self._length_symbol(name)
             return None
         if isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name) and node.func.id == "range":
-                try:
-                    info = self._parse_range(node, env)
-                except UnsupportedExpression:
-                    return None
-                return info.iterations if info is not None else None
-            if isinstance(node.func, ast.Name) and node.func.id == "len" and node.args:
-                return self._collection_length(node.args[0], env)
+            if isinstance(node.func, ast.Name):
+                if node.func.id == "range":
+                    try:
+                        info = self._parse_range(node, env)
+                    except UnsupportedExpression:
+                        return None
+                    return info.iterations if info is not None else None
+                if node.func.id == "len" and node.args:
+                    return self._collection_length(node.args[0], env)
+                if node.func.id in {"list", "tuple", "set", "sorted", "reversed"} and node.args:
+                    return self._collection_length(node.args[0], env)
+                if node.func.id in {"enumerate", "zip"} and node.args:
+                    return self._collection_length(node.args[0], env)
+            if isinstance(node.func, ast.Attribute):
+                if node.func.attr in {
+                    "lower",
+                    "upper",
+                    "strip",
+                    "lstrip",
+                    "rstrip",
+                    "replace",
+                    "split",
+                }:
+                    return self._collection_length(node.func.value, env)
         return None
+
+    def _comprehension_length(
+        self,
+        node: ast.ListComp | ast.SetComp | ast.DictComp | ast.GeneratorExp,
+        env: dict[str, sp.Expr],
+    ) -> sp.Expr | None:
+        length = sp.Integer(1)
+        for generator in node.generators:
+            generator_length = self._collection_length(generator.iter, env)
+            if generator_length is None:
+                return None
+            length = sp.Mul(length, generator_length)
+        return _safe_simplify(length)
 
     # ------------------------------------------------------------------
     # Safe expression evaluation for range bounds
@@ -1143,7 +1436,7 @@ class MathAnalyzer:
             def _target_names(self, target: ast.AST) -> set[str]:
                 result: set[str] = set()
                 for child in ast.walk(target):
-                    if isinstance(child, ast.Name):
+                    if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
                         result.add(child.id)
                 return result
 
@@ -1151,6 +1444,37 @@ class MathAnalyzer:
         for statement in statements:
             visitor.visit(statement)
         return names
+
+    def _appended_collection_counts(self, statements: list[ast.stmt]) -> dict[str, int]:
+        counts: dict[str, int] = {}
+
+        class Visitor(ast.NodeVisitor):
+            def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+                return
+
+            def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+                return
+
+            def visit_ClassDef(self, node: ast.ClassDef) -> None:
+                return
+
+            def visit_Lambda(self, node: ast.Lambda) -> None:
+                return
+
+            def visit_Call(self, node: ast.Call) -> None:
+                if (
+                    isinstance(node.func, ast.Attribute)
+                    and node.func.attr in {"append", "add", "insert"}
+                    and isinstance(node.func.value, ast.Name)
+                ):
+                    name = node.func.value.id
+                    counts[name] = counts.get(name, 0) + 1
+                self.generic_visit(node)
+
+        visitor = Visitor()
+        for statement in statements:
+            visitor.visit(statement)
+        return counts
 
     def _early_exit_kinds(self, statements: list[ast.stmt]) -> set[str]:
         kinds: set[str] = set()
@@ -1207,7 +1531,7 @@ class MathAnalyzer:
 
     def _register_input(self, name: str, description: str, source_type: str) -> None:
         self._get_symbol(name)
-        if source_type == "collection":
+        if source_type in {"collection", "string"}:
             self.collection_names.add(name)
         elif source_type == "matrix":
             self.matrix_names.add(name)
@@ -1218,17 +1542,36 @@ class MathAnalyzer:
 
     def _infer_parameter(self, name: str) -> tuple[str, str]:
         lowered = name.lower()
-        if any(token in lowered for token in ("matrix", "grid", "table")):
+        if any(token in lowered for token in ("matrix", "grid", "table", "board", "maze")):
             return (f"Matriz de entrada {name}.", "matrix")
         if any(
             token in lowered
-            for token in ("items", "values", "array", "list", "collection", "data", "seq")
+            for token in ("text", "string", "word", "sentence", "phrase", "palabra", "texto", "cadena")
+        ):
+            return (f"Cadena de entrada {name}.", "string")
+        if any(
+            token in lowered
+            for token in (
+                "arr",
+                "items",
+                "values",
+                "nums",
+                "numbers",
+                "array",
+                "list",
+                "collection",
+                "data",
+                "seq",
+                "heap",
+                "stack",
+                "queue",
+            )
         ) or lowered.endswith("s"):
             return (f"Colección de entrada {name}.", "collection")
         return (f"Parámetro escalar de entrada {name}.", "scalar")
 
     def _final_input_parameters(self) -> list[dict[str, str]]:
-        used = self._used_symbols(self.result_expression)
+        used = {symbol.name for symbol in self._used_symbols(self.result_expression)}
         result: list[dict[str, str]] = []
         registered = {item["symbol"]: item for item in self.input_order}
 
@@ -1283,8 +1626,8 @@ class MathAnalyzer:
                     maximum = max(maximum, walk(node.body, depth + 1))
                 elif isinstance(node, ast.If):
                     has_conditional = True
-                    maximum = max(maximum, walk(node.body, depth + 1))
-                    maximum = max(maximum, walk(node.orelse, depth + 1))
+                    maximum = max(maximum, walk(node.body, depth))
+                    maximum = max(maximum, walk(node.orelse, depth))
                 elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                     continue
             return maximum
@@ -1332,6 +1675,7 @@ class MathAnalyzer:
             "rawExpression": "0",
             "simplifiedExpression": "0",
             "expandedExpression": "0",
+            "spaceExpression": "0",
             "isExact": True,
             "assumptions": [],
         }
@@ -1348,6 +1692,7 @@ class MathAnalyzer:
         frequency: sp.Expr,
         raw: sp.Expr | str,
         simplified: sp.Expr,
+        space: sp.Expr,
         is_exact: bool,
         assumptions: list[str],
     ) -> None:
@@ -1359,6 +1704,7 @@ class MathAnalyzer:
         block["rawExpression"] = raw if isinstance(raw, str) else _expr_string(raw)
         block["simplifiedExpression"] = _expr_string(simplified_expr)
         block["expandedExpression"] = _expr_string(expanded)
+        block["spaceExpression"] = _expr_string(_safe_simplify(space))
         block["isExact"] = is_exact and block_id not in self.unsupported_block_ids
         block["assumptions"] = assumptions
 
@@ -1369,6 +1715,7 @@ class MathAnalyzer:
         block["rawExpression"] = "unknown"
         block["simplifiedExpression"] = "unknown"
         block["expandedExpression"] = "unknown"
+        block["spaceExpression"] = "unknown"
         block["isExact"] = False
 
     def _ensure_span(self, block_id: str, span: dict[str, int]) -> None:
@@ -1439,6 +1786,13 @@ def _asymptotic(expression: sp.Expr, symbols: list[sp.Symbol]) -> str:
         return "O(1)"
     if not symbols:
         return "O(1)"
+    # Max/Min are useful for exact costs but block polynomial classification.
+    # Replacing Max(a, b) by a + b preserves the asymptotic upper bound.
+    if simplified.has(sp.Max):
+        simplified = simplified.replace(
+            lambda item: isinstance(item, sp.Max),
+            lambda item: sp.Add(*item.args),
+        )
     try:
         polynomial = sp.Poly(simplified, *symbols)
         terms = polynomial.terms()

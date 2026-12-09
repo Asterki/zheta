@@ -64,6 +64,7 @@ export const mathAnalysisBlockSchema = z.object({
   rawExpression: z.string().min(1),
   simplifiedExpression: z.string().min(1),
   expandedExpression: z.string().min(1),
+  spaceExpression: z.string().min(1),
   isExact: z.boolean(),
   assumptions: z.array(z.string()),
 });
@@ -88,6 +89,8 @@ export const mathAnalysisResultSchema = z.object({
   bestCaseExpression: z.string().min(1).nullable(),
   worstCaseExpression: z.string().min(1).nullable(),
   asymptoticUpperBound: z.string().min(1).nullable(),
+  memoryExpression: z.string().min(1).nullable(),
+  asymptoticSpaceBound: z.string().min(1).nullable(),
   assumptions: z.array(z.string()),
   blocks: z.array(mathAnalysisBlockSchema).min(1),
   unsupportedConstructs: z.array(unsupportedConstructSchema),

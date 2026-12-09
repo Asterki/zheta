@@ -44,12 +44,13 @@ inventa una complejidad: agrega una entrada en `unsupportedConstructs` con
 
 ## 2. Trabajo abstracto frente a ejecución observada
 
-El análisis matemático produce **trabajo abstracto**. No produce tiempos de
-ejecución ni consumos de memoria.
+El análisis matemático produce **trabajo abstracto** y una **cota de memoria
+auxiliar**. Ninguno de los dos es una medición de tiempo o de memoria real.
 
 | Magnitud | Origen | Unidad | Interpretación |
 | --- | --- | --- | --- |
 | Trabajo abstracto `T(n)` | AST + SymPy (M02) | operaciones elementales adimensionales | Cantidad modelada de operaciones, independiente de la máquina |
+| Memoria auxiliar `S(n)` | AST + SymPy (M02) | celdas/referencias abstractas | Asignaciones nuevas del código, sin contar las entradas |
 | Tiempo observado | Runner real (E04) | segundos o milisegundos *wall-clock* | Medición empírica afectada por hardware, sistema operativo y carga |
 | Memoria observada | Runner real | bytes o MB | Uso de memoria medido, no derivado del AST |
 
@@ -57,6 +58,37 @@ ejecución ni consumos de memoria.
 puede corresponder a costos muy distintos en CPython. La comparación entre
 `T(n)` y las mediciones E04 es una **validación empírica en un rango acotado**,
 nunca una demostración de la complejidad del programa.
+
+### Memoria auxiliar
+
+`S(n)` cuenta estructuras creadas por el código: literales de colección,
+comprensiones, copias (`sorted`, `list`, `set`) y crecimiento por
+`append`/`add`/`insert` sobre colecciones locales. Las colecciones de entrada se
+consideran referencias y no se suman a la memoria auxiliar. La respuesta incluye
+`memoryExpression` y `asymptoticSpaceBound`; cada bloque incluye
+`spaceExpression`.
+
+Ejemplos:
+
+```python
+def build(n):
+    values = [0] * n      # S(n) = Θ(n)
+    for i in range(n):
+        values[i] = i
+    return values
+```
+
+```python
+def solve(grid):
+    filas = len(grid)
+    columnas = len(grid[0])
+    dp = [[0] * columnas for _ in range(filas)]  # S(n,m) = Θ(n*m)
+    ...
+```
+
+Los ciclos `while` cuya cota no puede demostrarse siguen marcándose como
+`unbounded_loop`. En ese caso el tiempo puede quedar como `unknown`, pero la
+memoria ya asignada por el código previo se conserva cuando es derivable.
 
 ## 3. Tamaño de entrada y familias de instancia
 
